@@ -13,7 +13,8 @@
 - Root 增强项。尝试读取 dmesg、pstore 和 `/proc/last_kmsg`，失败项会留下说明。
 - ADB 能力探测。每次采集生成 `CAPABILITIES.txt`，记录设备 API、shell 身份、logcat 缓冲区大小和命令成功率。
 - 分享前压缩。日志只写入应用专属 Documents 目录，分享操作会先压缩为 zip。
-- 液态玻璃底栏。底栏可以整段左右拖动切换“过去 / 未来 / 现在”，上游同源源码随仓库保存在 `third_party/LiquidGlassBar`，主 APK 使用 API 23 兼容实现。
+- 液态玻璃底栏。底栏可以整段左右拖动切换“过去 / 未来 / 现在”，上游同源源码随仓库保存在 `third_party/LiquidGlassBar`。Android 13 及以上使用上游 Compose + AGSL 实现，Android 7–12 使用同一套 Compose 容器里的 Java 兼容玻璃栏，Android 6 使用 Java 兼容路径。
+- 灵动滚动。主界面保留原生纵向滚动，底栏在向上查看内容时自动收起，向下返回时重新出现。日志区域底部留有可滚动空间，触及边缘时会有轻微回弹，不会把日志内容固定在底栏后面。
 
 ## ADB 极限如何判断
 
@@ -35,7 +36,7 @@ $env:ANDROID_HOME = 'C:\Android\Sdk'
 ./gradlew assembleDebug
 ```
 
-也可以在 Android Studio 打开项目。源码采用 Java 17、Gradle 9.9.4、Android Gradle Plugin 9.4.1 和 Google Material Components（Material 2）。主界面右上角的“关于与开源”会显示并打开底栏上游地址。底栏的兼容性取舍见 `docs/ui-design.md`。同源仓库是 [wzhdgithub/LiquidGlassBar](https://github.com/wzhdgithub/LiquidGlassBar)，其 NOTICE 记录了 KernelSU 的直接来源和 GPL-3.0-or-later 许可。
+也可以在 Android Studio 打开项目。源码采用 Java 17、Gradle 9.9.4、Android Gradle Plugin 9.4.1、Jetpack Compose 和 Google Material Components（Material 2）。主界面右上角的“关于与开源”会显示并打开底栏上游地址。底栏的兼容性取舍见 `docs/ui-design.md`。同源仓库是 [wzhdgithub/LiquidGlassBar](https://github.com/wzhdgithub/LiquidGlassBar)，其 NOTICE 记录了 KernelSU 的直接来源和 GPL-3.0-or-later 许可。
 
 ## 隐私和安全
 

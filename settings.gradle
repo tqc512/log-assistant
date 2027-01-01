@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "日志助手"
 include(":app")
+include(":liquidglass")
+project(":liquidglass").projectDir = file("third_party/LiquidGlassBar/liquidglass")

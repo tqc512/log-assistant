@@ -12,6 +12,8 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.animation.ValueAnimator;
+import android.view.animation.DecelerateInterpolator;
 
 /**
  * Floating bottom navigation following the KernelSU FloatingBottomBar interaction model.
@@ -28,6 +30,7 @@ public final class LiquidGlassBottomBar extends View {
     private final String[] labels = {"过去", "未来", "现在"};
     private float density;
     private int selectedIndex;
+    private float visualIndex;
     private float downX;
     private boolean dragging;
     private OnModeSelectedListener listener;
@@ -51,7 +54,20 @@ public final class LiquidGlassBottomBar extends View {
     }
 
     public void setOnModeSelectedListener(OnModeSelectedListener listener) { this.listener = listener; }
-    public void setSelectedIndex(int index) { selectedIndex = Math.max(0, Math.min(2, index)); invalidate(); }
+    public void setSelectedIndex(int index) {
+        int next = Math.max(0, Math.min(2, index));
+        if (next == selectedIndex && visualIndex == next) return;
+        float start = visualIndex;
+        selectedIndex = next;
+        ValueAnimator animator = ValueAnimator.ofFloat(start, next);
+        animator.setDuration(220);
+        animator.setInterpolator(new DecelerateInterpolator());
+        animator.addUpdateListener(value -> {
+            visualIndex = (float) value.getAnimatedValue();
+            invalidate();
+        });
+        animator.start();
+    }
     public int getSelectedIndex() { return selectedIndex; }
 
     @Override protected void onDraw(Canvas canvas) {
@@ -62,7 +78,7 @@ public final class LiquidGlassBottomBar extends View {
         canvas.drawRoundRect(bounds, radius, radius, surface);
         surface.setShader(null);
         float cell = bounds.width() / 3f;
-        RectF selected = new RectF(bounds.left + cell * selectedIndex + dp(5), bounds.top + dp(5), bounds.left + cell * (selectedIndex + 1) - dp(5), bounds.bottom - dp(5));
+        RectF selected = new RectF(bounds.left + cell * visualIndex + dp(5), bounds.top + dp(5), bounds.left + cell * (visualIndex + 1) - dp(5), bounds.bottom - dp(5));
         capsule.setShader(new LinearGradient(0, selected.top, 0, selected.bottom, 0x5CFFFFFF, 0x332457D6, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(selected, radius - dp(5), radius - dp(5), capsule);
         capsule.setShader(null);
@@ -81,6 +97,7 @@ public final class LiquidGlassBottomBar extends View {
             case MotionEvent.ACTION_DOWN:
                 downX = event.getX();
                 dragging = false;
+                animate().scaleX(.985f).scaleY(.985f).setDuration(90).start();
                 getParent().requestDisallowInterceptTouchEvent(true);
                 choose(event.getX());
                 return true;
@@ -91,10 +108,12 @@ public final class LiquidGlassBottomBar extends View {
             case MotionEvent.ACTION_UP:
                 getParent().requestDisallowInterceptTouchEvent(false);
                 choose(event.getX());
+                animate().scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
                 performClick();
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 getParent().requestDisallowInterceptTouchEvent(false);
+                animate().scaleX(1f).scaleY(1f).setDuration(180).start();
                 return true;
             default:
                 return true;
@@ -105,9 +124,8 @@ public final class LiquidGlassBottomBar extends View {
         float width = Math.max(1f, getWidth());
         int next = Math.max(0, Math.min(2, (int) ((x / width) * 3f)));
         if (next == selectedIndex) return;
-        selectedIndex = next;
+        setSelectedIndex(next);
         if (listener != null) listener.onModeSelected(next);
-        invalidate();
     }
 
     @Override public boolean performClick() { super.performClick(); return true; }

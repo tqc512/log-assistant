@@ -226,10 +226,11 @@ fun GlassShell(
     onSelect: (Int) -> Unit,
     snackbarHost: @Composable () -> Unit,
     fallbackBar: @Composable () -> Unit,
+    barVisible: Boolean = true,
     content: @Composable (PaddingValues) -> Unit
 ) {
     if (!glass) {
-        Scaffold(snackbarHost = snackbarHost, bottomBar = fallbackBar) { content(it) }
+        Scaffold(snackbarHost = snackbarHost, bottomBar = { if (barVisible) fallbackBar() }) { content(it) }
         return
     }
     val surfaceColor = MaterialTheme.colorScheme.surface
@@ -251,14 +252,16 @@ fun GlassShell(
         ) { p ->
             content(p)
         }
-        GlassBar(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            backdrop = backdrop,
-            darkTheme = darkTheme,
-            items = items,
-            selectedIndex = selectedIndex,
-            onSelect = onSelect
-        )
+        if (barVisible) {
+            GlassBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                backdrop = backdrop,
+                darkTheme = darkTheme,
+                items = items,
+                selectedIndex = selectedIndex,
+                onSelect = onSelect
+            )
+        }
     }
 }
 

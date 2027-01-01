@@ -56,6 +56,7 @@ public final class MainActivity extends AppCompatActivity {
     private final ExecutorService background = Executors.newSingleThreadExecutor();
     private final List<AppInfo> apps = new ArrayList<>();
     private final List<String> selectedPackages = new ArrayList<>();
+    private View contentRoot;
     private boolean rootMode;
     private boolean capturing;
     private Spinner appSpinner;
@@ -78,7 +79,6 @@ public final class MainActivity extends AppCompatActivity {
     private int customFutureMinutes = 30;
     private int pastHours = 1;
     private boolean pastInfinite;
-    private LiquidGlassBottomBar liquidBottomBar;
     private boolean durationDialogShowing;
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -102,39 +102,56 @@ public final class MainActivity extends AppCompatActivity {
             finish();
             return;
         }
-        setContentView(R.layout.activity_main);
-        bindViews();
+        contentRoot = getLayoutInflater().inflate(R.layout.activity_main, null, false);
+        if (Build.VERSION.SDK_INT >= 24) {
+            setContentView(LogAssistantGlassHostKt.createLogAssistantGlassView(this, contentRoot, 0, index -> {
+                onGlassModeSelected(index);
+                return kotlin.Unit.INSTANCE;
+            }));
+        } else {
+            LiquidGlassBottomBar fallbackBar = new LiquidGlassBottomBar(this);
+            fallbackBar.setSelectedIndex(0);
+            fallbackBar.setOnModeSelectedListener(this::onGlassModeSelected);
+            ((android.widget.FrameLayout) contentRoot).addView(fallbackBar, new android.widget.FrameLayout.LayoutParams(-1, (int) (64 * getResources().getDisplayMetrics().density)));
+            setContentView(contentRoot);
+        }
+        bindViews(contentRoot);
         configureMode();
         configurePresets();
         loadApps();
         requestNotificationPermissionIfNeeded();
     }
 
-    private void bindViews() {
-        appSpinner = findViewById(R.id.appSpinner);
-        presetSpinner = findViewById(R.id.presetSpinner);
-        captureModeSpinner = findViewById(R.id.captureModeSpinner);
-        pastRangeSeekBar = findViewById(R.id.pastRangeSeekBar);
-        pastRangeLabel = findViewById(R.id.pastRangeLabel);
-        futureDurationSpinner = findViewById(R.id.futureDurationSpinner);
-        continuous = findViewById(R.id.switchContinuous);
-        captureButton = findViewById(R.id.btnCapture);
-        connection = findViewById(R.id.txtConnection);
-        status = findViewById(R.id.txtStatus);
-        path = findViewById(R.id.txtPath);
-        selectedAppsText = findViewById(R.id.txtSelectedApps);
-        modeGroup = findViewById(R.id.modeGroup);
-        pastPanel = findViewById(R.id.pastPanel);
-        futurePanel = findViewById(R.id.futurePanel);
-        nowPanel = findViewById(R.id.nowPanel);
-        liquidBottomBar = findViewById(R.id.liquidBottomBar);
-        findViewById(R.id.btnAbout).setOnClickListener(v -> showAboutDialog());
+    private void bindViews(View root) {
+        appSpinner = root.findViewById(R.id.appSpinner);
+        presetSpinner = root.findViewById(R.id.presetSpinner);
+        captureModeSpinner = root.findViewById(R.id.captureModeSpinner);
+        pastRangeSeekBar = root.findViewById(R.id.pastRangeSeekBar);
+        pastRangeLabel = root.findViewById(R.id.pastRangeLabel);
+        futureDurationSpinner = root.findViewById(R.id.futureDurationSpinner);
+        continuous = root.findViewById(R.id.switchContinuous);
+        captureButton = root.findViewById(R.id.btnCapture);
+        connection = root.findViewById(R.id.txtConnection);
+        status = root.findViewById(R.id.txtStatus);
+        path = root.findViewById(R.id.txtPath);
+        selectedAppsText = root.findViewById(R.id.txtSelectedApps);
+        modeGroup = root.findViewById(R.id.modeGroup);
+        pastPanel = root.findViewById(R.id.pastPanel);
+        futurePanel = root.findViewById(R.id.futurePanel);
+        nowPanel = root.findViewById(R.id.nowPanel);
+        root.findViewById(R.id.btnAbout).setOnClickListener(v -> showAboutDialog());
         captureButton.setOnClickListener(v -> toggleCapture());
-        findViewById(R.id.btnRefreshApps).setOnClickListener(v -> loadApps());
-        findViewById(R.id.btnChooseApps).setOnClickListener(v -> chooseApps());
-        findViewById(R.id.btnSchedule).setOnClickListener(v -> scheduleCapture());
-        findViewById(R.id.btnWirelessHelp).setOnClickListener(v -> showWirelessGuide());
-        findViewById(R.id.btnShare).setOnClickListener(v -> shareLatest());
+        root.findViewById(R.id.btnRefreshApps).setOnClickListener(v -> loadApps());
+        root.findViewById(R.id.btnChooseApps).setOnClickListener(v -> chooseApps());
+        root.findViewById(R.id.btnSchedule).setOnClickListener(v -> scheduleCapture());
+        root.findViewById(R.id.btnWirelessHelp).setOnClickListener(v -> showWirelessGuide());
+        root.findViewById(R.id.btnShare).setOnClickListener(v -> shareLatest());
+    }
+
+    private void onGlassModeSelected(int index) {
+        if (index == 0) setCaptureMode(CaptureMode.HISTORY);
+        else if (index == 1) setCaptureMode(CaptureMode.CONTINUOUS);
+        else setCaptureMode(CaptureMode.INSTANT);
     }
 
     private void configureMode() {
@@ -168,12 +185,6 @@ public final class MainActivity extends AppCompatActivity {
                 }
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
-        });
-        liquidBottomBar.setSelectedIndex(0);
-        liquidBottomBar.setOnModeSelectedListener(index -> {
-            if (index == 0) setCaptureMode(CaptureMode.HISTORY);
-            else if (index == 1) setCaptureMode(CaptureMode.CONTINUOUS);
-            else setCaptureMode(CaptureMode.INSTANT);
         });
         List<String> labels = new ArrayList<>();
         for (LogPreset preset : LogPreset.values()) labels.add(preset.getTitle() + "  ·  " + preset.getDescription());
@@ -419,6 +430,7 @@ public final class MainActivity extends AppCompatActivity {
         if (bytes < 1024 * 1024) return String.format("%.1f KB", bytes / 1024f);
         return String.format("%.1f MB", bytes / 1024f / 1024f);
     }
+
 
     @Override protected void onStart() {
         super.onStart();

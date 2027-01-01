@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/brand_surface" android:clipChildren="false">
-    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" android:paddingBottom="86dp">
+    <com.logassistant.app.ui.SpringScrollView android:id="@+id/mainScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:clipToPadding="false" android:overScrollMode="always">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="920dp" android:orientation="vertical" android:padding="12dp" android:paddingBottom="480dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="日志助手" android:textColor="@android:color/black" android:textSize="28sp" android:textStyle="bold" />
@@ -86,7 +86,7 @@
                     <TextView android:id="@+id/txtPath" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#5F6368" android:textSize="10sp" android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+            <Space android:layout_width="match_parent" android:layout_height="480dp" />
         </LinearLayout>
-    </ScrollView>
-    <com.logassistant.app.ui.LiquidGlassBottomBar android:id="@+id/liquidBottomBar" android:layout_width="match_parent" android:layout_height="58dp" android:layout_gravity="bottom" android:layout_margin="14dp" android:elevation="16dp" />
+    </com.logassistant.app.ui.SpringScrollView>
 </FrameLayout>

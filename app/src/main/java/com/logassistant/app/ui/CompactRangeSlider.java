@@ -30,6 +30,12 @@ public final class CompactRangeSlider extends View {
     private float lastX;
     private long downAt;
     private boolean moved;
+    private boolean longPressed;
+    private final Runnable longPressRunnable = () -> {
+        if (!moved && isPressed()) {
+            longPressed = performLongClick();
+        }
+    };
     private OnRangeChangeListener listener;
     private int blue = Color.rgb(36, 87, 214);
     private float density;
@@ -83,23 +89,33 @@ public final class CompactRangeSlider extends View {
                 downX = lastX = event.getX();
                 downAt = System.currentTimeMillis();
                 moved = false;
+                longPressed = false;
+                setPressed(true);
+                postDelayed(longPressRunnable, 520);
                 getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
             case MotionEvent.ACTION_MOVE:
-                if (Math.abs(event.getX() - downX) > dp(5)) moved = true;
+                if (Math.abs(event.getX() - downX) > dp(5)) {
+                    moved = true;
+                    removeCallbacks(longPressRunnable);
+                }
                 lastX = event.getX();
                 updateFromX(event.getX(), true);
                 return true;
             case MotionEvent.ACTION_UP:
+                removeCallbacks(longPressRunnable);
                 getParent().requestDisallowInterceptTouchEvent(false);
-                if (!moved) {
+                setPressed(false);
+                if (!moved && !longPressed) {
                     long held = System.currentTimeMillis() - downAt;
                     if (held >= 520 && performLongClick()) return true;
                     updateFromX(event.getX(), true);
                 }
-                performClick();
+                if (!longPressed) performClick();
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(longPressRunnable);
+                setPressed(false);
                 getParent().requestDisallowInterceptTouchEvent(false);
                 return true;
             default:
