@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="28dp" android:background="@color/brand_surface">
+    <ImageView android:id="@+id/onboardingIcon" android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="center_horizontal" android:layout_marginTop="44dp" android:src="@drawable/ic_app" android:contentDescription="日志助手" />
+    <TextView android:id="@+id/onboardingTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:gravity="center" android:text="欢迎使用日志助手" android:textSize="28sp" android:textStyle="bold" />
+    <TextView android:id="@+id/onboardingBody" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="18dp" android:gravity="top" android:lineSpacingExtra="6dp" android:textColor="#3C4043" android:textSize="16sp" />
+    <TextView android:id="@+id/onboardingStep" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#5F6368" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnOnboardingBack" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="上一步" />
+        <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnOnboardingNext" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="下一步" app:cornerRadius="14dp" />
+    </LinearLayout>
+</LinearLayout>
