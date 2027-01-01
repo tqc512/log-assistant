@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.Path;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
@@ -27,6 +28,7 @@ public final class LiquidGlassBottomBar extends View {
     private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint capsule = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint icon = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String[] labels = {"过去", "未来", "现在"};
     private float density;
     private int selectedIndex;
@@ -50,6 +52,9 @@ public final class LiquidGlassBottomBar extends View {
         capsule.setColor(Color.argb(42, 36, 87, 214));
         text.setTextSize(dp(15));
         text.setTypeface(Typeface.create("sans", Typeface.BOLD));
+        icon.setStyle(Paint.Style.STROKE);
+        icon.setStrokeWidth(dp(2));
+        icon.setStrokeCap(Paint.Cap.ROUND);
         setContentDescription("可拖动的过去、未来、现在模式栏");
     }
 
@@ -85,10 +90,38 @@ public final class LiquidGlassBottomBar extends View {
         canvas.drawRoundRect(bounds, radius, radius, border);
         text.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < labels.length; i++) {
-            text.setColor(i == selectedIndex ? Color.rgb(28, 70, 173) : Color.rgb(82, 91, 111));
+            int color = i == selectedIndex ? Color.rgb(28, 70, 173) : Color.rgb(82, 91, 111);
+            text.setColor(color);
             Paint.FontMetrics fm = text.getFontMetrics();
-            float baseline = bounds.centerY() - (fm.ascent + fm.descent) / 2f;
+            float baseline = bounds.centerY() + dp(14) - (fm.ascent + fm.descent) / 2f;
+            drawFallbackIcon(canvas, i, bounds.left + cell * (i + .5f), bounds.centerY() - dp(10), color);
             canvas.drawText(labels[i], bounds.left + cell * (i + .5f), baseline, text);
+        }
+    }
+
+    private void drawFallbackIcon(Canvas canvas, int index, float cx, float cy, int color) {
+        icon.setColor(color);
+        if (index == 0) {
+            RectF arc = new RectF(cx - dp(9), cy - dp(9), cx + dp(9), cy + dp(9));
+            canvas.drawArc(arc, 40, 285, false, icon);
+            canvas.drawLine(cx - dp(9), cy, cx - dp(9), cy - dp(6), icon);
+            canvas.drawLine(cx - dp(9), cy, cx - dp(3), cy, icon);
+        } else if (index == 1) {
+            canvas.drawCircle(cx, cy, dp(9), icon);
+            canvas.drawLine(cx, cy, cx, cy - dp(6), icon);
+            canvas.drawLine(cx, cy, cx + dp(5), cy + dp(3), icon);
+        } else {
+            icon.setStyle(Paint.Style.FILL);
+            Path bolt = new Path();
+            bolt.moveTo(cx + dp(2), cy - dp(11));
+            bolt.lineTo(cx - dp(6), cy + dp(1));
+            bolt.lineTo(cx - dp(1), cy + dp(1));
+            bolt.lineTo(cx - dp(3), cy + dp(11));
+            bolt.lineTo(cx + dp(7), cy - dp(3));
+            bolt.lineTo(cx + dp(2), cy - dp(3));
+            bolt.close();
+            canvas.drawPath(bolt, icon);
+            icon.setStyle(Paint.Style.STROKE);
         }
     }
 

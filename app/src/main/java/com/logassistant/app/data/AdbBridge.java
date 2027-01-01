@@ -11,6 +11,8 @@ public final class AdbBridge {
     private AdbBridge() {}
 
     public static CommandExecutor create(Context context) {
+        CommandExecutor wireless = WirelessAdbCommandExecutor.createIfConfigured(context);
+        if (wireless != null) return wireless;
         if (ShizukuCommandExecutor.isReady()) return new ShizukuCommandExecutor();
         return new ShellCommandExecutor(false);
     }

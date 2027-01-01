@@ -6,6 +6,10 @@ import android.view.View
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.History
@@ -76,10 +80,14 @@ fun LogAssistantGlassHost(
                         onSelect(index)
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(64.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(start = 18.dp, end = 18.dp, bottom = 12.dp)
+                    .height(56.dp)
             )
         },
-        content = {
+        content = { contentPadding ->
             AndroidView(
                 factory = { contentView.also { ViewCompat.requestApplyInsets(it) } },
                 update = { view ->
@@ -88,7 +96,12 @@ fun LogAssistantGlassHost(
                         barVisible = y <= oldY + 2
                     }
                 },
-                modifier = Modifier.fillMaxSize()
+                // GlassShell 的玻璃分支是悬浮底栏。把上游的 88dp 预留空间传给滚动
+                // 容器，避免首页底部的“开始采集”行被半透明底栏盖住，同时仍保留
+                // SpringScrollView 的越界回弹和向下滚动空间。
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
             )
         }
     )

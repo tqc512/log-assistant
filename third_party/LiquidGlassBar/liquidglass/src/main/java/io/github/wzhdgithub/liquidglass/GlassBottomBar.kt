@@ -250,7 +250,9 @@ fun GlassShell(
             },
             bottomBar = {}
         ) { p ->
-            content(p)
+            // 悬浮底栏不占 Scaffold 的 bottomBar 槽位。显式把上游定义的安全
+            // 间距传给页面，避免滚动内容最后一行被玻璃层盖住。
+            content(PaddingValues(bottom = GlassBarSpace))
         }
         if (barVisible) {
             GlassBar(

@@ -34,6 +34,7 @@ import com.logassistant.app.R;
 import com.logassistant.app.data.AppRepository;
 import com.logassistant.app.data.RootCommandExecutor;
 import com.logassistant.app.data.ShizukuCommandExecutor;
+import com.logassistant.app.data.WirelessAdbCommandExecutor;
 import com.logassistant.app.domain.AppInfo;
 import com.logassistant.app.domain.CaptureOptions;
 import com.logassistant.app.domain.CaptureOptions.CaptureMode;
@@ -61,7 +62,7 @@ public final class MainActivity extends AppCompatActivity {
     private View contentRoot;
     private boolean rootMode;
     private boolean capturing;
-    private Spinner appSpinner;
+    private MaterialButton appScopeButton;
     private Spinner presetSpinner;
     private Spinner captureModeSpinner;
     private Spinner futureDurationSpinner;
@@ -116,7 +117,13 @@ public final class MainActivity extends AppCompatActivity {
             LiquidGlassBottomBar fallbackBar = new LiquidGlassBottomBar(this);
             fallbackBar.setSelectedIndex(0);
             fallbackBar.setOnModeSelectedListener(this::onGlassModeSelected);
-            ((android.widget.FrameLayout) contentRoot).addView(fallbackBar, new android.widget.FrameLayout.LayoutParams(-1, (int) (64 * getResources().getDisplayMetrics().density)));
+            float density = getResources().getDisplayMetrics().density;
+            android.widget.FrameLayout.LayoutParams fallbackParams = new android.widget.FrameLayout.LayoutParams(-1, (int) (56 * density));
+            fallbackParams.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
+            fallbackParams.leftMargin = (int) (18 * density);
+            fallbackParams.rightMargin = (int) (18 * density);
+            fallbackParams.bottomMargin = (int) (12 * density);
+            ((android.widget.FrameLayout) contentRoot).addView(fallbackBar, fallbackParams);
             setContentView(contentRoot);
         }
         bindViews(contentRoot);
@@ -127,7 +134,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void bindViews(View root) {
-        appSpinner = root.findViewById(R.id.appSpinner);
+        appScopeButton = root.findViewById(R.id.appScopeButton);
         presetSpinner = root.findViewById(R.id.presetSpinner);
         captureModeSpinner = root.findViewById(R.id.captureModeSpinner);
         pastRangeSeekBar = root.findViewById(R.id.pastRangeSeekBar);
@@ -147,6 +154,7 @@ public final class MainActivity extends AppCompatActivity {
         captureButton.setOnClickListener(v -> toggleCapture());
         root.findViewById(R.id.btnRefreshApps).setOnClickListener(v -> loadApps());
         root.findViewById(R.id.btnChooseApps).setOnClickListener(v -> chooseApps());
+        appScopeButton.setOnClickListener(v -> chooseApps());
         root.findViewById(R.id.btnSchedule).setOnClickListener(v -> scheduleCapture());
         root.findViewById(R.id.btnWirelessHelp).setOnClickListener(v -> showWirelessGuide());
         root.findViewById(R.id.btnShare).setOnClickListener(v -> shareLatest());
@@ -165,9 +173,11 @@ public final class MainActivity extends AppCompatActivity {
             rootMode = checkedId == R.id.modeRoot;
             if (rootMode) checkRootAsync();
             else {
-                connection.setText(ShizukuCommandExecutor.isReady()
-                        ? "● Shizuku 已授权，采集会优先使用 ADB shell"
-                        : "● ADB / Shizuku 待用");
+                connection.setText(WirelessAdbCommandExecutor.isConfigured(this)
+                        ? "● 无线 ADB 已连接，采集会直接使用 adbd shell"
+                        : (ShizukuCommandExecutor.isReady()
+                        ? "● Shizuku 已授权，采集会使用 UID 2000 shell"
+                        : "● 尚未建立 ADB / Shizuku shell 通道"));
                 connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
             }
         });
@@ -243,11 +253,8 @@ public final class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 apps.clear();
                 apps.addAll(loaded);
-                List<String> labels = new ArrayList<>();
-                labels.add("全部应用（系统日志）");
-                for (AppInfo app : apps) labels.add(app.getLabel() + "\n" + app.getPackageName());
-                appSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
                 selectedPackages.clear();
+                appScopeButton.setText("全部应用（系统日志）");
                 selectedAppsText.setText("当前按全部应用采集");
                 status.setText("已读取 " + apps.size() + " 个应用。请选择目标后开始采集。");
             });
@@ -269,12 +276,15 @@ public final class MainActivity extends AppCompatActivity {
     private void showWirelessGuide() {
         new AlertDialog.Builder(this)
                 .setTitle("选择 ADB 授权方式")
-                .setMessage("Android 11 以上支持无线调试。你可以打开系统开发者选项查看配对入口，也可以打开 Shizuku，由 Shizuku 负责配对并向日志助手提供 shell 权限。\n\n普通 APK 不能直接授予自己 adbd shell。系统配对码需要交给 Shizuku 或其他 ADB bridge，完成授权后日志助手会自动优先使用 Shizuku shell。")
+                .setMessage("Android 11 以上支持无线调试。系统无线调试路径由日志助手自己完成配对，配对码不会交给 Shizuku。你也可以选择 Shizuku，由 Shizuku 把已经获得的 shell 能力授权给日志助手。")
                 .setNegativeButton("关闭", null)
-                .setNeutralButton("打开 Shizuku", (dialog, which) -> {
+                .setNeutralButton("从 Shizuku 获取", (dialog, which) -> {
                     if (!AdbAuthorization.openShizuku(this)) Toast.makeText(this, "没有找到 Shizuku，请先安装官方版本", Toast.LENGTH_LONG).show();
                 })
-                .setPositiveButton("打开系统设置", (dialog, which) -> AdbAuthorization.openWirelessDebugging(this))
+                .setPositiveButton("设置无线 ADB", (dialog, which) -> WirelessAdbDialog.show(this, () -> {
+                    connection.setText("● 无线 ADB 已连接，采集会直接使用 adbd shell");
+                    connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
+                }))
                 .show();
     }
 
@@ -308,7 +318,6 @@ public final class MainActivity extends AppCompatActivity {
     private Intent buildCaptureIntent(CaptureMode mode) {
         LogPreset preset = LogPreset.values()[Math.max(0, presetSpinner.getSelectedItemPosition())];
         List<String> packages = new ArrayList<>(selectedPackages);
-        if (packages.isEmpty() && appSpinner.getSelectedItemPosition() > 0 && appSpinner.getSelectedItemPosition() - 1 < apps.size()) packages.add(apps.get(appSpinner.getSelectedItemPosition() - 1).getPackageName());
         Set<CaptureOptions.LogType> types = EnumSet.copyOf(preset.getTypes());
         if (rootMode) types.add(CaptureOptions.LogType.KERNEL);
         int maxMinutes = mode == CaptureMode.CONTINUOUS ? futureDurationMinutes() : 1;
@@ -342,19 +351,17 @@ public final class MainActivity extends AppCompatActivity {
 
     private void chooseApps() {
         if (apps.isEmpty()) { Toast.makeText(this, "应用列表还没读取完", Toast.LENGTH_SHORT).show(); return; }
-        String[] labels = new String[apps.size()];
-        boolean[] checked = new boolean[apps.size()];
-        for (int i = 0; i < apps.size(); i++) {
-            labels[i] = apps.get(i).getLabel() + "\n" + apps.get(i).getPackageName();
-            checked[i] = selectedPackages.contains(apps.get(i).getPackageName());
-        }
-        new AlertDialog.Builder(this).setTitle("选择一个或多个应用").setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> {
-            String pkg = apps.get(which).getPackageName();
-            if (isChecked && !selectedPackages.contains(pkg)) selectedPackages.add(pkg);
-            if (!isChecked) selectedPackages.remove(pkg);
-        }).setNegativeButton("取消", null).setPositiveButton("应用", (dialog, which) -> {
-            selectedAppsText.setText(selectedPackages.isEmpty() ? "当前按全部应用采集" : "已选择 " + selectedPackages.size() + " 个应用，将分别采集进程日志");
-        }).show();
+        AppScopeDialog.show(this, apps, selectedPackages, packages -> {
+            selectedPackages.clear();
+            selectedPackages.addAll(packages);
+            if (selectedPackages.isEmpty()) {
+                appScopeButton.setText("全部应用（系统日志）");
+                selectedAppsText.setText("当前按全部应用采集");
+            } else {
+                appScopeButton.setText("已选 " + selectedPackages.size() + " 个应用");
+                selectedAppsText.setText("已选择 " + selectedPackages.size() + " 个应用，将分别采集进程日志");
+            }
+        });
     }
 
     private void scheduleCapture() {

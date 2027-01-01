@@ -33,7 +33,6 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <receiver android:name=".service.ScheduleReceiver" android:exported="false" />
-        <receiver android:name=".ui.AdbPairingReceiver" android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
