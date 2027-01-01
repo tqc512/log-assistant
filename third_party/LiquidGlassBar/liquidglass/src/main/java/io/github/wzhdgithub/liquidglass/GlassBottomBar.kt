@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
@@ -121,7 +122,8 @@ import kotlin.math.sin
 //
 // 本文件随本仓库按 GPL-3.0-or-later 分发，详见根目录 LICENSE 与 NOTICE.md。
 
-private val GlassBarShape = RoundedCornerShape(28.dp)
+// Use a true capsule. A fixed 28dp radius leaves visible corners on tall-density devices.
+private val GlassBarShape = RoundedCornerShape(percent = 50)
 
 // ==================== 玻璃手感参数（更黏更弹） ====================
 // 集中在此处便于调参：数值越大越"液态"，越小越克制。按下即进入形变态（无长按门槛）。
@@ -239,10 +241,8 @@ fun GlassShell(
         Scaffold(snackbarHost = snackbarHost, bottomBar = { if (barVisible) fallbackBar() }) { content(it) }
         return
     }
-    val surfaceColor = MaterialTheme.colorScheme.surface
     val backdrop = rememberLayerBackdrop {
-        // 先铺主题底色再叠内容：底栏模糊的是「底色 + 内容」的合成结果
-        drawRect(surfaceColor)
+        // 只采样真实页面内容。预先铺一整层 surface 会给底栏上方增加一块遮罩。
         drawContent()
     }
     Box(Modifier.fillMaxSize()) {
@@ -289,7 +289,6 @@ private fun GlassBar(
     val accentColor = scheme.primary
     val tabContentColor = scheme.onSurfaceVariant
     // 玻璃涂层：半透明底色叠在模糊之上，形成牛奶玻璃质感
-    val containerColor = scheme.surface.copy(alpha = 0.12f)
     // 外阴影强度随主题调整：深色背景上黑色阴影本就更不明显，故用更高不透明度
     val barShadowColor = if (darkTheme) Color.Black.copy(alpha = 0.5f)
     else Color.Black.copy(alpha = 0.32f)
@@ -435,45 +434,35 @@ private fun GlassBar(
                     ambientColor = barShadowColor,
                     spotColor = barShadowColor
                 )
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { glassShape },
-                    effects = {
-                        // 以下动画值均在 draw 阶段读取：只触发重绘、不触发重组
-                        val press = dampedDragAnimation.pressProgress
-                        val flow = dampedDragAnimation.dragFlow
-                        // 玻璃"厚度"只驱动 lens 折射（仅更新 shader uniform）：
-                        // 模糊半径保持常量，拖动过程中不再重建 RenderEffect 链，更顺滑也更省电
-                        val thickness = 1f +
-                            THICKNESS_GAIN_PRESS * press +
-                            THICKNESS_GAIN_FLOW * flow * maxOf(press, FLOW_BASELINE)
-                        padding = maxOf(padding, GLASS_BACKDROP_PADDING_DP.dp.toPx())
-                        vibrancy()
-                        blur(BLUR_RADIUS_DP.dp.toPx(), BLUR_RADIUS_DP.dp.toPx())
-                        lens(
-                            refractionHeight = 18.dp.toPx() * thickness,
-                            refractionAmount = 18.dp.toPx() * thickness
-                        )
-                    },
-                    highlight = { baseHighlight.value.copy(alpha = 0.75f) },
-                    layerBlock = {
-                        val press = dampedDragAnimation.pressProgress
-                        val width = size.width.coerceAtLeast(1f)
-                        val bulge = lerp(1f, 1f + BAR_BULGE_DP.dp.toPx() / width, press)
-                        // 速度方向拉伸 + 拖动幅度延展：只保留极小幅度，底栏本体几乎不动
-                        val flow = dampedDragAnimation.dragFlow
-                        val stretch = (dampedDragAnimation.velocity * STRETCH_GAIN)
-                            .fastCoerceIn(-STRETCH_LIMIT, STRETCH_LIMIT) * press
-                        scaleX = bulge * (1f + stretch + BAR_FLOW_SCALE * flow * press)
-                        scaleY = bulge
-                    },
-                    onDrawSurface = {
-                        drawRoundRect(
-                            color = containerColor,
-                            cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
-                        )
+                // AndroidView 与 Compose backdrop 在部分设备上无法共享同一
+                // 合成层。这里用胶囊范围内的轻薄材质绘制底栏本体，避免
+                // backdrop 失败时出现黑色整块遮罩。选中项仍保留液态折射。
+                .drawBehind {
+                    val surfaceColor = if (darkTheme) {
+                        Color.White.copy(alpha = 0.11f)
+                    } else {
+                        Color.White.copy(alpha = 0.56f)
                     }
-                )
+                    drawRoundRect(
+                        color = surfaceColor,
+                        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+                    )
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = if (darkTheme) 0.14f else 0.52f),
+                        cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+                    )
+                }
+                .graphicsLayer {
+                    val press = dampedDragAnimation.pressProgress
+                    val width = size.width.coerceAtLeast(1f)
+                    val bulge = lerp(1f, 1f + BAR_BULGE_DP.dp.toPx() / width, press)
+                    val flow = dampedDragAnimation.dragFlow
+                    val stretch = (dampedDragAnimation.velocity * STRETCH_GAIN)
+                        .fastCoerceIn(-STRETCH_LIMIT, STRETCH_LIMIT) * press
+                    scaleX = bulge * (1f + stretch + BAR_FLOW_SCALE * flow * press)
+                    scaleY = bulge
+                }
                 .clip(glassShape)
                 .then(interactiveHighlight.modifier)
                 .height(64.dp)
@@ -964,4 +953,4 @@ half4 main(float2 coord) {
 
     return color;
 }
-"""\n
+"""
