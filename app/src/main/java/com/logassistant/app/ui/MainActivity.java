@@ -3,7 +3,6 @@ package com.logassistant.app.ui;
 import android.Manifest;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
-import android.app.AlarmManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -16,11 +15,9 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.EditText;
-import android.widget.SeekBar;
 import android.text.InputType;
 import android.widget.Toast;
 
@@ -31,7 +28,6 @@ import androidx.core.content.FileProvider;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.logassistant.app.R;
 import com.logassistant.app.data.AppRepository;
@@ -66,7 +62,7 @@ public final class MainActivity extends AppCompatActivity {
     private Spinner presetSpinner;
     private Spinner captureModeSpinner;
     private Spinner futureDurationSpinner;
-    private SeekBar pastRangeSeekBar;
+    private CompactRangeSlider pastRangeSeekBar;
     private TextView pastRangeLabel;
     private SwitchMaterial continuous;
     private MaterialButton captureButton;
@@ -75,7 +71,6 @@ public final class MainActivity extends AppCompatActivity {
     private TextView path;
     private TextView selectedAppsText;
     private MaterialButtonToggleGroup modeGroup;
-    private MaterialButtonToggleGroup bottomModeGroup;
     private View pastPanel;
     private View futurePanel;
     private View nowPanel;
@@ -83,8 +78,7 @@ public final class MainActivity extends AppCompatActivity {
     private int customFutureMinutes = 30;
     private int pastHours = 1;
     private boolean pastInfinite;
-    private MaterialCardView liquidBottomBar;
-    private LiquidGlassDrawable liquidBackground;
+    private LiquidGlassBottomBar liquidBottomBar;
     private boolean durationDialogShowing;
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -94,6 +88,7 @@ public final class MainActivity extends AppCompatActivity {
             long bytes = intent.getLongExtra(LogCaptureService.EXTRA_BYTES, 0);
             status.setText(message + (bytes > 0 ? "\n已写入 " + formatBytes(bytes) : ""));
             path.setText(directory == null ? "" : directory);
+            path.setVisibility(directory == null || directory.isEmpty() ? View.GONE : View.VISIBLE);
             capturing = message != null && (message.startsWith("正在") || message.contains("准备"));
             updateCaptureButton();
         }
@@ -129,13 +124,11 @@ public final class MainActivity extends AppCompatActivity {
         path = findViewById(R.id.txtPath);
         selectedAppsText = findViewById(R.id.txtSelectedApps);
         modeGroup = findViewById(R.id.modeGroup);
-        bottomModeGroup = findViewById(R.id.bottomModeGroup);
         pastPanel = findViewById(R.id.pastPanel);
         futurePanel = findViewById(R.id.futurePanel);
         nowPanel = findViewById(R.id.nowPanel);
         liquidBottomBar = findViewById(R.id.liquidBottomBar);
-        liquidBackground = new LiquidGlassDrawable();
-        liquidBottomBar.setBackground(liquidBackground);
+        findViewById(R.id.btnAbout).setOnClickListener(v -> showAboutDialog());
         captureButton.setOnClickListener(v -> toggleCapture());
         findViewById(R.id.btnRefreshApps).setOnClickListener(v -> loadApps());
         findViewById(R.id.btnChooseApps).setOnClickListener(v -> chooseApps());
@@ -161,11 +154,8 @@ public final class MainActivity extends AppCompatActivity {
         captureModeSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("过去", "未来", "现在")));
         pastRangeSeekBar.setMax(25);
         pastRangeSeekBar.setProgress(1);
-        pastRangeSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) { updatePastRange(progress); }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
-            @Override public void onStopTrackingTouch(SeekBar seekBar) { }
-        });
+        updatePastRange(1);
+        pastRangeSeekBar.setOnRangeChangeListener((progress, fromUser) -> updatePastRange(progress));
         pastRangeSeekBar.setOnLongClickListener(v -> { showPastHoursDialog(); return true; });
         pastRangeLabel.setOnLongClickListener(v -> { showPastHoursDialog(); return true; });
         futureDurationSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("持续 30 分钟", "持续 1 小时", "持续 2 小时", "持续 6 小时", "持续到手动停止（最长 24 小时）", "自定义时长")));
@@ -179,31 +169,28 @@ public final class MainActivity extends AppCompatActivity {
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
-        bottomModeGroup.check(R.id.navPast);
-        bottomModeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) return;
-            if (checkedId == R.id.navPast) setCaptureMode(CaptureMode.HISTORY);
-            else if (checkedId == R.id.navFuture) setCaptureMode(CaptureMode.CONTINUOUS);
+        liquidBottomBar.setSelectedIndex(0);
+        liquidBottomBar.setOnModeSelectedListener(index -> {
+            if (index == 0) setCaptureMode(CaptureMode.HISTORY);
+            else if (index == 1) setCaptureMode(CaptureMode.CONTINUOUS);
             else setCaptureMode(CaptureMode.INSTANT);
-            liquidBackground.setSelectedIndex(checkedId == R.id.navPast ? 0 : checkedId == R.id.navFuture ? 1 : 2);
         });
         List<String> labels = new ArrayList<>();
         for (LogPreset preset : LogPreset.values()) labels.add(preset.getTitle() + "  ·  " + preset.getDescription());
         presetSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
         presetSpinner.setSelection(0);
         setCaptureMode(CaptureMode.HISTORY);
-        configureLiquidBottomBarDrag();
     }
 
     private void updatePastRange(int progress) {
         if (progress >= 25) {
             pastInfinite = true;
-            pastRangeLabel.setText("无限：设备保留的全部日志");
+            pastRangeLabel.setText("无限");
             return;
         }
         pastInfinite = false;
         pastHours = Math.max(1, progress);
-        pastRangeLabel.setText("最近 " + pastHours + " 小时");
+        pastRangeLabel.setText(pastHours + " 小时");
     }
 
     private void showPastHoursDialog() {
@@ -217,27 +204,10 @@ public final class MainActivity extends AppCompatActivity {
                 int value = Math.max(1, Integer.parseInt(input.getText().toString().trim()));
                 pastHours = value;
                 pastInfinite = false;
-                pastRangeLabel.setText("自定义最近 " + value + " 小时");
+                pastRangeLabel.setText(value + " 小时");
                 pastRangeSeekBar.setProgress(Math.min(24, value));
             } catch (NumberFormatException ignored) { }
         }).show();
-    }
-
-    private void configureLiquidBottomBarDrag() {
-        View.OnTouchListener listener = (view, event) -> {
-            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
-                int[] location = new int[2];
-                bottomModeGroup.getLocationOnScreen(location);
-                float relative = event.getRawX() - location[0];
-                int index = Math.max(0, Math.min(2, (int) (relative / Math.max(1f, bottomModeGroup.getWidth() / 3f))));
-                bottomModeGroup.check(index == 0 ? R.id.navPast : index == 1 ? R.id.navFuture : R.id.navNow);
-            }
-            return true;
-        };
-        findViewById(R.id.navPast).setOnTouchListener(listener);
-        findViewById(R.id.navFuture).setOnTouchListener(listener);
-        findViewById(R.id.navNow).setOnTouchListener(listener);
-        liquidBottomBar.setContentDescription("可拖动的过去、未来、现在模式栏");
     }
 
     private void setCaptureMode(CaptureMode mode) {
@@ -284,6 +254,21 @@ public final class MainActivity extends AppCompatActivity {
             try { startActivity(new Intent("android.settings.WIRELESS_DEBUGGING_SETTINGS")); }
             catch (Exception ignored) { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
         }).show();
+    }
+
+    private void showAboutDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("开源与第三方声明")
+                .setMessage("日志助手采用 AGPL-3.0-or-later 开源。底栏的同源实现来自 LiquidGlassBar，它的 NOTICE 记录了 KernelSU FloatingBottomBar、Lens 和拖拽交互的来源。当前 APK 在 Android 6.0 上使用兼容 Java 绘制，在 Android 7.0 以上保持相同的拖拽和选中胶囊交互。\n\nLiquidGlassBar\nhttps://github.com/wzhdgithub/LiquidGlassBar\n\nKernelSU\nhttps://github.com/tiann/KernelSU")
+                .setNegativeButton("打开 LiquidGlassBar", (dialog, which) -> openUrl("https://github.com/wzhdgithub/LiquidGlassBar"))
+                .setNeutralButton("打开 KernelSU", (dialog, which) -> openUrl("https://github.com/tiann/KernelSU"))
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
+    private void openUrl(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (Exception ignored) { Toast.makeText(this, url, Toast.LENGTH_LONG).show(); }
     }
 
     private void toggleCapture() {
