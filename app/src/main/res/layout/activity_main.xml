@@ -19,7 +19,7 @@
                         <com.google.android.material.button.MaterialButton android:id="@+id/modeRoot" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Root 模式" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
                     <TextView android:id="@+id/txtConnection" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="● 等待连接" android:textColor="@color/brand_primary" android:textSize="11sp" android:textStyle="bold" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnWirelessHelp" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="32dp" android:paddingLeft="0dp" android:paddingRight="8dp" android:text="无线调试怎么开？" android:textSize="11sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnWirelessHelp" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="32dp" android:minHeight="0dp" android:insetTop="0dp" android:insetBottom="0dp" android:paddingLeft="0dp" android:paddingRight="8dp" android:text="无线调试怎么开？" android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <FrameLayout android:id="@+id/modePanels" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
@@ -63,7 +63,7 @@
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnChooseApps" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="42dp" android:layout_marginLeft="6dp" android:text="多个" android:textSize="11sp" />
                     </LinearLayout>
                     <TextView android:id="@+id/txtSelectedApps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="当前按全局系统日志采集" android:textColor="#5F6368" android:textSize="11sp" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnRefreshApps" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="28dp" android:paddingLeft="0dp" android:paddingRight="8dp" android:text="刷新应用列表" android:textSize="11sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnRefreshApps" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="32dp" android:minHeight="0dp" android:insetTop="0dp" android:insetBottom="0dp" android:paddingLeft="0dp" android:paddingRight="8dp" android:text="刷新应用列表" android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeColor="@color/brand_surface_variant" app:strokeWidth="1dp">
