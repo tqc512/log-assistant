@@ -5,7 +5,7 @@
 ## 当前能力
 
 - ADB 模式和 Root 模式。ADB 模式是默认入口，Root 模式只在用户明确选择并通过 `su` 授权后启用。
-- 三种中文主模式。过去读取已经发生的历史日志，可以选择最近 1/3/6/12/24 小时、设备保留的全部日志、上次开机以来和上次关机前（是否可用取决于 ROM）。未来是持续日志，可选 30 分钟、1/2/6 小时、最长 24 小时或自定义分钟数。现在读取最近约 5 分钟的快照。
+- 三种中文主模式。过去读取已经发生的历史日志，使用 24 档小时滑块，最右侧是“无限”并代表设备保留的全部日志，长按滑块可输入任意小时数。未来是持续日志，可选 30 分钟、1/2/6 小时、最长 24 小时或自定义分钟数。现在读取最近约 5 分钟的快照。
 - 定时采集。可以按手机时间选择未来的开始时间，再按持续小时数或自定义分钟数运行，使用系统 AlarmManager 触发一次持续采集。
 - 单个应用、多个应用和全局日志。多应用会为每个应用分别生成文件，应用过滤基于 `pidof` 和 logcat `--pid`，不会读取应用私有目录。
 - 日志预设。基础诊断、完整日志、崩溃与 ANR、网络问题、电量与性能。
@@ -34,12 +34,15 @@ $env:ANDROID_HOME = 'C:\Android\Sdk'
 ./gradlew assembleDebug
 ```
 
-也可以在 Android Studio 打开项目。源码采用 Java 17、Gradle 9.9.4、Android Gradle Plugin 9.4.1 和 Google Material Components（Material 2）。底栏的兼容性取舍见 `docs/ui-design.md`，后续接入更强的 Compose liquid glass 组件时不需要改变采集状态模型。
+也可以在 Android Studio 打开项目。源码采用 Java 17、Gradle 9.9.4、Android Gradle Plugin 9.4.1 和 Google Material Components（Material 2）。底栏的兼容性取舍见 `docs/ui-design.md`，后续接入更强的 Compose liquid glass 组件时不需要改变采集状态模型。底栏的同源参考是 [wzhdgithub/LiquidGlassBar](https://github.com/wzhdgithub/LiquidGlassBar)，其 NOTICE 记录了 KernelSU 的直接来源和 GPL-3.0-or-later 许可。
 
 ## 隐私和安全
 
 日志可能包含通知内容、账号标识、网络地址、崩溃堆栈和应用行为。分享前必须检查内容。采集服务带超时和 256 MB 目录上限，Root 命令仅使用明确列出的只读命令。报告中不会上传任何日志。
 
+首次引导会按这个顺序检查能力。第一项是 Android 13+ 的通知权限，第二项是“无线调试 / ADB shell 通道”说明，第三项是 Android 6–9 在写共享目录时才需要的存储权限，应用列表使用 `QUERY_ALL_PACKAGES` 的包可见性能力。ADB 不是可以由 APK 通过 manifest 直接申请的运行时权限，必须由开发者选项、配对码、Shizuku 或外部 bridge 建立授权。
+
 ## 开源协议
 
 本项目采用 **GNU Affero General Public License v3.0 or later（AGPL-3.0-or-later）**。详见 `LICENSE`。如果你把本项目作为网络服务提供，也需要向用户提供对应源代码。
+

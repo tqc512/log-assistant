@@ -20,6 +20,7 @@ import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.EditText;
+import android.widget.SeekBar;
 import android.text.InputType;
 import android.widget.Toast;
 
@@ -30,6 +31,7 @@ import androidx.core.content.FileProvider;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.logassistant.app.R;
 import com.logassistant.app.data.AppRepository;
@@ -63,8 +65,9 @@ public final class MainActivity extends AppCompatActivity {
     private Spinner appSpinner;
     private Spinner presetSpinner;
     private Spinner captureModeSpinner;
-    private Spinner pastRangeSpinner;
     private Spinner futureDurationSpinner;
+    private SeekBar pastRangeSeekBar;
+    private TextView pastRangeLabel;
     private SwitchMaterial continuous;
     private MaterialButton captureButton;
     private TextView connection;
@@ -78,6 +81,10 @@ public final class MainActivity extends AppCompatActivity {
     private View nowPanel;
     private CaptureMode uiMode = CaptureMode.HISTORY;
     private int customFutureMinutes = 30;
+    private int pastHours = 1;
+    private boolean pastInfinite;
+    private MaterialCardView liquidBottomBar;
+    private LiquidGlassDrawable liquidBackground;
     private boolean durationDialogShowing;
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -112,7 +119,8 @@ public final class MainActivity extends AppCompatActivity {
         appSpinner = findViewById(R.id.appSpinner);
         presetSpinner = findViewById(R.id.presetSpinner);
         captureModeSpinner = findViewById(R.id.captureModeSpinner);
-        pastRangeSpinner = findViewById(R.id.pastRangeSpinner);
+        pastRangeSeekBar = findViewById(R.id.pastRangeSeekBar);
+        pastRangeLabel = findViewById(R.id.pastRangeLabel);
         futureDurationSpinner = findViewById(R.id.futureDurationSpinner);
         continuous = findViewById(R.id.switchContinuous);
         captureButton = findViewById(R.id.btnCapture);
@@ -125,6 +133,9 @@ public final class MainActivity extends AppCompatActivity {
         pastPanel = findViewById(R.id.pastPanel);
         futurePanel = findViewById(R.id.futurePanel);
         nowPanel = findViewById(R.id.nowPanel);
+        liquidBottomBar = findViewById(R.id.liquidBottomBar);
+        liquidBackground = new LiquidGlassDrawable();
+        liquidBottomBar.setBackground(liquidBackground);
         captureButton.setOnClickListener(v -> toggleCapture());
         findViewById(R.id.btnRefreshApps).setOnClickListener(v -> loadApps());
         findViewById(R.id.btnChooseApps).setOnClickListener(v -> chooseApps());
@@ -148,7 +159,15 @@ public final class MainActivity extends AppCompatActivity {
 
     private void configurePresets() {
         captureModeSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("过去", "未来", "现在")));
-        pastRangeSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("最近 1 小时", "最近 3 小时", "最近 6 小时", "最近 12 小时", "最近 24 小时", "设备保留的全部日志", "上次开机以来", "上次关机前（ROM 支持时）")));
+        pastRangeSeekBar.setMax(25);
+        pastRangeSeekBar.setProgress(1);
+        pastRangeSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) { updatePastRange(progress); }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) { }
+        });
+        pastRangeSeekBar.setOnLongClickListener(v -> { showPastHoursDialog(); return true; });
+        pastRangeLabel.setOnLongClickListener(v -> { showPastHoursDialog(); return true; });
         futureDurationSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("持续 30 分钟", "持续 1 小时", "持续 2 小时", "持续 6 小时", "持续到手动停止（最长 24 小时）", "自定义时长")));
         futureDurationSpinner.setSelection(0);
         futureDurationSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
@@ -166,12 +185,59 @@ public final class MainActivity extends AppCompatActivity {
             if (checkedId == R.id.navPast) setCaptureMode(CaptureMode.HISTORY);
             else if (checkedId == R.id.navFuture) setCaptureMode(CaptureMode.CONTINUOUS);
             else setCaptureMode(CaptureMode.INSTANT);
+            liquidBackground.setSelectedIndex(checkedId == R.id.navPast ? 0 : checkedId == R.id.navFuture ? 1 : 2);
         });
         List<String> labels = new ArrayList<>();
         for (LogPreset preset : LogPreset.values()) labels.add(preset.getTitle() + "  ·  " + preset.getDescription());
         presetSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
         presetSpinner.setSelection(0);
         setCaptureMode(CaptureMode.HISTORY);
+        configureLiquidBottomBarDrag();
+    }
+
+    private void updatePastRange(int progress) {
+        if (progress >= 25) {
+            pastInfinite = true;
+            pastRangeLabel.setText("无限：设备保留的全部日志");
+            return;
+        }
+        pastInfinite = false;
+        pastHours = Math.max(1, progress);
+        pastRangeLabel.setText("最近 " + pastHours + " 小时");
+    }
+
+    private void showPastHoursDialog() {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint("小时，例如 36");
+        input.setText(pastInfinite ? "" : String.valueOf(pastHours));
+        new AlertDialog.Builder(this).setTitle("输入过去的小时数").setMessage("可以输入任意正整数。需要全部保留日志时，把滑块拉到最右边的“无限”。").setView(input).setNegativeButton("取消", null).setPositiveButton("应用", (dialog, which) -> {
+            try {
+                int value = Math.max(1, Integer.parseInt(input.getText().toString().trim()));
+                pastHours = value;
+                pastInfinite = false;
+                pastRangeLabel.setText("自定义最近 " + value + " 小时");
+                pastRangeSeekBar.setProgress(Math.min(24, value));
+            } catch (NumberFormatException ignored) { }
+        }).show();
+    }
+
+    private void configureLiquidBottomBarDrag() {
+        View.OnTouchListener listener = (view, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_UP) {
+                int[] location = new int[2];
+                bottomModeGroup.getLocationOnScreen(location);
+                float relative = event.getRawX() - location[0];
+                int index = Math.max(0, Math.min(2, (int) (relative / Math.max(1f, bottomModeGroup.getWidth() / 3f))));
+                bottomModeGroup.check(index == 0 ? R.id.navPast : index == 1 ? R.id.navFuture : R.id.navNow);
+            }
+            return true;
+        };
+        findViewById(R.id.navPast).setOnTouchListener(listener);
+        findViewById(R.id.navFuture).setOnTouchListener(listener);
+        findViewById(R.id.navNow).setOnTouchListener(listener);
+        liquidBottomBar.setContentDescription("可拖动的过去、未来、现在模式栏");
     }
 
     private void setCaptureMode(CaptureMode mode) {
@@ -242,10 +308,8 @@ public final class MainActivity extends AppCompatActivity {
         int lookback = 0;
         String scope = "";
         if (mode == CaptureMode.HISTORY) {
-            int position = pastRangeSpinner.getSelectedItemPosition();
-            int[] hours = {1, 3, 6, 12, 24, 0, 0, 0};
-            lookback = hours[Math.max(0, Math.min(position, hours.length - 1))] * 60;
-            scope = pastRangeSpinner.getSelectedItem() == null ? "设备保留的全部日志" : String.valueOf(pastRangeSpinner.getSelectedItem());
+            lookback = pastInfinite ? 0 : pastHours * 60;
+            scope = pastInfinite ? "无限：设备保留的全部日志" : "最近 " + pastHours + " 小时";
         } else if (mode == CaptureMode.INSTANT) {
             lookback = 5;
             scope = "最近 5 分钟";
