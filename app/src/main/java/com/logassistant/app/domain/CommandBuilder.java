@@ -49,7 +49,9 @@ public final class CommandBuilder {
         else args.addAll(Arrays.asList("-T", "1"));
         if (mode != CaptureOptions.CaptureMode.CONTINUOUS && lookbackMinutes > 0) {
             String since = new SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(new Date(System.currentTimeMillis() - lookbackMinutes * 60_000L));
-            args.addAll(Arrays.asList("-T", since));
+            // ShellCommandExecutor joins the structured arguments into a shell line. Quote the
+            // timestamp because logcat expects the date and time as one argument.
+            args.addAll(Arrays.asList("-T", "'" + since + "'"));
         }
         args.addAll(Arrays.asList("-f", "-"));
         if (!packageName.isEmpty()) {

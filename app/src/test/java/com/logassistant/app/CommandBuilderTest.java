@@ -29,4 +29,9 @@ public class CommandBuilderTest {
         CaptureOptions options = new CaptureOptions(EnumSet.of(CaptureOptions.LogType.MAIN), java.util.Collections.emptyList(), CaptureOptions.CaptureMode.CONTINUOUS, 8_000_000, 5);
         assertTrue(CommandBuilder.forCapture(options, false).get(0).asCommandLine().contains("-T 1"));
     }
+
+    @Test public void historyTimestampStaysOneShellArgument() {
+        CaptureOptions options = new CaptureOptions(EnumSet.of(CaptureOptions.LogType.MAIN), java.util.Collections.emptyList(), CaptureOptions.CaptureMode.HISTORY, 8_000_000, 5, 60, "最近 1 小时");
+        assertTrue(CommandBuilder.forCapture(options, false).get(0).asCommandLine().matches(".*-T '\\d{2}-\\d{2} \\d{2}:.*'.*"));
+    }
 }
