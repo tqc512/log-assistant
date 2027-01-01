@@ -8,4 +8,6 @@ captures/
 *.log
 outputs/*.apk
 outputs/*.md
+outputs/*.idsig
 work/
+work-*.png

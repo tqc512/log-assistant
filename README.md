@@ -4,7 +4,7 @@
 
 ## 当前能力
 
-当前正式版本为 **1.0.1**。Release 构建已经启用 R8 和资源压缩，应用会按系统窗口插入状态栏、刘海和导航栏安全区，主界面滚动时不会把标题或日志压到系统状态栏下方。
+当前正式版本为 **1.0.2**。Release 构建已经启用 R8 和资源压缩，应用会按系统窗口插入状态栏、刘海和导航栏安全区，主界面滚动时不会把标题或日志压到系统状态栏下方。
 
 - ADB 模式和 Root 模式。ADB 模式是默认入口，Root 模式只在用户明确选择并通过 `su` 授权后启用。Android 11 及以上的首次引导会先请求通知权限，再提供直接无线 ADB 入口和 Shizuku 入口。
 - 三种中文主模式。过去读取已经发生的历史日志，使用 24 档小时滑块，最右侧是“无限”并代表设备保留的全部日志，长按滑块可输入任意小时数。未来是持续日志，可选 30 分钟、1/2/6 小时、最长 24 小时或自定义分钟数。现在读取最近约 5 分钟的快照。
@@ -15,12 +15,12 @@
 - Root 增强项。尝试读取 dmesg、pstore 和 `/proc/last_kmsg`，失败项会留下说明。
 - ADB 能力探测。每次采集生成 `CAPABILITIES.txt`，记录设备 API、shell 身份、logcat 缓冲区大小和命令成功率。
 - 分享前压缩。日志只写入应用专属 Documents 目录，分享操作会先压缩为 zip。
-- 液态玻璃底栏。底栏可以整段左右拖动切换“过去 / 未来 / 现在”，上游同源源码随仓库保存在 `third_party/LiquidGlassBar`。Android 13 及以上使用上游 Compose + AGSL 实现，Android 7–12 使用同一套 Compose 容器里的 Java 兼容玻璃栏，Android 6 使用 Java 兼容路径。
+- 液态玻璃底栏。底栏可以整段左右拖动切换“过去 / 未来 / 现在”，上游同源源码随仓库保存在 `third_party/LiquidGlassBar`。Android 13 及以上使用上游 Compose + AGSL 实现，Android 7–12 使用同一套 Compose 容器里的 Java 兼容玻璃栏，Android 6 使用 Java 兼容路径。 重复玻璃层已移除，模糊采样边界、底色不透明度、阴影和折射强度经过收窄，拖动保持硬件渲染以减少卡顿。
 - 灵动滚动。主界面保留原生纵向滚动，底栏在向上查看内容时自动收起，向下返回时重新出现。日志区域底部留有可滚动空间，触及边缘时会有轻微回弹，不会把日志内容固定在底栏后面。
 
 ## ADB 授权和能力边界
 
-Android 11 及以上现在有两条真正分开的路径。选择“设置并连接无线 ADB”后，日志助手会打开系统无线调试页面，用户把地址、配对端口、6 位配对码和连接端口填回液态玻璃弹层，应用使用开源 [Kadb](https://github.com/flyfishxu/Kadb) 直接完成 SPAKE2 配对并连接本机 `adbd`。配对码不会交给 Shizuku，也不会写入持久化配置。选择“从 Shizuku 获取”时，Shizuku 只负责先获得自己的 shell 能力，日志助手再通过 Shizuku API 请求本应用权限。Shizuku 的官方设置流程要求在 Android 11 及以上打开无线调试，选择“使用配对码配对设备”，并在 Shizuku 通知中输入配对码，首次启动和重启后需要按系统要求重新启动服务。详见 [Shizuku 官方设置指南](https://shizuku.rikka.app/guide/setup/) 和 [Shizuku API](https://github.com/RikkaApps/Shizuku-API/blob/master/README.md)。
+Android 11 及以上现在有两条真正分开的路径。选择“设置并连接无线 ADB”后，日志助手会打开系统无线调试页面并启动一个前台监听服务。服务使用 [Kadb mDNS](https://github.com/flyfishxu/Kadb/blob/main/docs/mdns.md) 自动发现 `_adb-tls-pairing` 和 `_adb-tls-connect` 端点，不要求用户填写 IP、配对端口或连接端口。用户在系统页面点击“使用配对码配对设备”后，直接在日志助手的状态栏通知 RemoteInput 中输入 6 位配对码。这个通知由服务持有，关闭日志助手页面不会中断流程，配对码也不会写入页面或持久化配置。配对完成后，服务使用开源 [Kadb](https://github.com/flyfishxu/Kadb) 完成 SPAKE2 配对并连接本机 `adbd`。通知栏配对交互参考了 [Shizuku 的 AdbPairingService](https://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/adb/AdbPairingService.kt) 的 RemoteInput 设计，实际 ADB 授权仍由日志助手自己的服务完成。选择“从 Shizuku 获取”时，Shizuku 只负责先获得自己的 shell 能力，日志助手再通过 [Shizuku API](https://github.com/RikkaApps/Shizuku-API/blob/master/README.md) 请求本应用权限。详见 [Shizuku 官方设置指南](https://shizuku.rikka.app/guide/setup/)。
 
 没有直接无线 ADB 配置、Shizuku 或其他 bridge 时，应用仍会用本地 shell 采集可见的有限信息，并在界面标明“本地 shell（未授权 ADB）”。应用不会把这个降级路径冒充成 ADB，也不会把失败命令标记为成功。
 
@@ -46,9 +46,11 @@ $env:ANDROID_HOME = 'C:\Android\Sdk'
 ./gradlew test assembleRelease
 ```
 
-Debug 包保留未压缩的 Compose、资源和调试信息，便于开发，因此体积会明显大于 Release。加入直接无线 ADB 传输层后，当前 `1.0.1` 构建中 Debug APK 约 26.4 MB，便于安装验证的本机签名 Release APK 约 2.45 MB。此前 `1.0.0` 的 Release APK 约 2.02 MB。发布包启用了 `minifyEnabled true` 和 `shrinkResources true`。仓库 Release 页面中的 APK 使用当前开发机的测试签名，正式商店或长期分发前应替换为项目持有人保管的 release keystore。
+Debug 包保留未压缩的 Compose、资源和调试信息，便于开发，因此体积会明显大于 Release。加入直接无线 ADB 传输层后，当前 `1.0.2` 构建中 Debug APK 约 26.4 MB，便于安装验证的本机签名 Release APK 约 2.45 MB。此前 `1.0.0` 的 Release APK 约 2.02 MB。发布包启用了 `minifyEnabled true` 和 `shrinkResources true`。仓库 Release 页面中的 APK 使用当前开发机的测试签名，正式商店或长期分发前应替换为项目持有人保管的 release keystore。
 
-也可以在 Android Studio 打开项目。源码采用 Java 17、Gradle 9.9.4、Android Gradle Plugin 9.4.1、Jetpack Compose 和 Google Material Components（Material 2）。主界面右上角的“关于与开源”会显示并打开底栏上游地址。底栏的兼容性取舍见 `docs/ui-design.md`。同源仓库是 [wzhdgithub/LiquidGlassBar](https://github.com/wzhdgithub/LiquidGlassBar)，其 NOTICE 记录了 KernelSU 的直接来源和 GPL-3.0-or-later 许可。直接无线 ADB 使用 [flyfishxu/Kadb](https://github.com/flyfishxu/Kadb)，其上游采用 Apache-2.0，依赖声明和许可证来源已经记录在构建配置中。
+也可以在 Android Studio 打开项目。源码采用 Java 17、Gradle 9.9.4、Android Gradle Plugin 9.4.1、Jetpack Compose 和 Google Material Components（Material 2）。主界面右上角的“关于与开源”会显示并打开底栏上游地址。底栏的兼容性取舍见 `docs/ui-design.md`。同源仓库是 [wzhdgithub/LiquidGlassBar](https://github.com/wzhdgithub/LiquidGlassBar)，其 NOTICE 记录了 KernelSU 的直接来源和 GPL-3.0-or-later 许可。直接无线 ADB 使用 [flyfishxu/Kadb](https://github.com/flyfishxu/Kadb) 和其 mDNS 模块，两个依赖采用 Apache-2.0。通知栏配对交互参考 [Shizuku AdbPairingService](https://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/adb/AdbPairingService.kt)，仅采用其公开的交互思路，具体配对实现保持在日志助手自己的服务中。依赖声明和许可证来源已经记录在构建配置中。
+
+完整的第三方源码、许可证和贡献列表见 [`THIRD_PARTY.md`](THIRD_PARTY.md)。
 
 ## 隐私和安全
 
@@ -58,6 +60,4 @@ Debug 包保留未压缩的 Compose、资源和调试信息，便于开发，因
 
 ## 开源协议
 
-本项目采用 **GNU Affero General Public License v3.0 or later（AGPL-3.0-or-later）**。详见 `LICENSE`。如果你把本项目作为网络服务提供，也需要向用户提供对应源代码。
-
-
+本项目采用 **GNU Affero General Public License v3.0 or later（AGPL-3.0-or-later）**。详见 `LICENSE`。如果你把本项目作为网络服务提供，也需要向用户提供对应源代码。\n

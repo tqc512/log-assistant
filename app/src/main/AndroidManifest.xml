@@ -26,6 +26,10 @@
             android:name=".service.LogCaptureService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".service.WirelessAdbPairingService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

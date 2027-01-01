@@ -49,8 +49,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -75,6 +77,7 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineStart
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BackdropEffectScope
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -150,10 +153,13 @@ private const val BAR_BULGE_DP = 6f
 private const val BAR_FLOW_SCALE = 0.004f
 
 /** 玻璃模糊半径（常量）：拖动过程中不改变，避免反复重建 RenderEffect 链。 */
-private const val BLUR_RADIUS_DP = 4f
+private const val BLUR_RADIUS_DP = 3f
+
+/** 模糊采样的安全边界。过大时会把底栏颜色扩散成一整块蒙层。 */
+private const val GLASS_BACKDROP_PADDING_DP = 8f
 
 /** 底栏高度 + 底部外边距：页面滚动内容需在末尾预留的额外空间（可滚到底栏下方）。 */
-val GlassBarSpace = 88.dp
+val GlassBarSpace = 104.dp
 
 /**
  * 真实模糊依赖 API 33+ 的 RuntimeShader（AGSL），且设备需真的能编译着色器。
@@ -244,6 +250,7 @@ fun GlassShell(
         // 预留 GlassBarSpace，保证最后一项仍能完整滚出（见各 Tab 的 bottomOverlap）
         Scaffold(
             modifier = Modifier.fillMaxSize().layerBackdrop(backdrop),
+            containerColor = Color.Transparent,
             // Snackbar 需要让出浮起的底栏高度，否则会被玻璃盖住
             snackbarHost = {
                 Box(Modifier.padding(bottom = GlassBarSpace)) { snackbarHost() }
@@ -282,7 +289,7 @@ private fun GlassBar(
     val accentColor = scheme.primary
     val tabContentColor = scheme.onSurfaceVariant
     // 玻璃涂层：半透明底色叠在模糊之上，形成牛奶玻璃质感
-    val containerColor = scheme.surface.copy(alpha = 0.35f)
+    val containerColor = scheme.surface.copy(alpha = 0.12f)
     // 外阴影强度随主题调整：深色背景上黑色阴影本就更不明显，故用更高不透明度
     val barShadowColor = if (darkTheme) Color.Black.copy(alpha = 0.5f)
     else Color.Black.copy(alpha = 0.32f)
@@ -362,7 +369,7 @@ private fun GlassBar(
                     // 橡皮筋位移只取「拖到两端之外」的越界量：Tab 区间内拖动时底栏本体不跟着位移，
                     // 否则整条底栏会随手指横移（观感上就是"底栏背景跟着放大镜一起动"）
                     val overshootPx = (requested - clamped) * tabWidthPx * sign
-                    animationScope.launch {
+                    animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
                         offsetAnimation.snapTo(overshootPx)
                     }
                 }
@@ -408,7 +415,7 @@ private fun GlassBar(
         modifier = modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 18.dp)
-            .padding(bottom = 12.dp)
+            .padding(bottom = 4.dp)
             .fillMaxWidth(),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -422,7 +429,7 @@ private fun GlassBar(
                 .selectableGroup()
                 .graphicsLayer { translationX = panelOffset }
                 .shadow(
-                    elevation = 12.dp,
+                    elevation = 8.dp,
                     shape = glassShape,
                     clip = false,
                     ambientColor = barShadowColor,
@@ -440,12 +447,12 @@ private fun GlassBar(
                         val thickness = 1f +
                             THICKNESS_GAIN_PRESS * press +
                             THICKNESS_GAIN_FLOW * flow * maxOf(press, FLOW_BASELINE)
-                        padding = maxOf(padding, 40.dp.toPx())
+                        padding = maxOf(padding, GLASS_BACKDROP_PADDING_DP.dp.toPx())
                         vibrancy()
                         blur(BLUR_RADIUS_DP.dp.toPx(), BLUR_RADIUS_DP.dp.toPx())
                         lens(
-                            refractionHeight = 24.dp.toPx() * thickness,
-                            refractionAmount = 24.dp.toPx() * thickness
+                            refractionHeight = 18.dp.toPx() * thickness,
+                            refractionAmount = 18.dp.toPx() * thickness
                         )
                     },
                     highlight = { baseHighlight.value.copy(alpha = 0.75f) },
@@ -460,8 +467,14 @@ private fun GlassBar(
                         scaleX = bulge * (1f + stretch + BAR_FLOW_SCALE * flow * press)
                         scaleY = bulge
                     },
-                    onDrawSurface = { drawRect(containerColor) }
+                    onDrawSurface = {
+                        drawRoundRect(
+                            color = containerColor,
+                            cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+                        )
+                    }
                 )
+                .clip(glassShape)
                 .then(interactiveHighlight.modifier)
                 .height(64.dp)
                 .padding(4.dp),
@@ -494,20 +507,8 @@ private fun GlassBar(
                     .alpha(0f)
                     .layerBackdrop(tabsBackdrop)
                     .graphicsLayer { translationX = panelOffset }
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { glassShape },
-                        effects = {
-                            padding = maxOf(padding, 40.dp.toPx())
-                            vibrancy()
-                            blur(4.dp.toPx(), 4.dp.toPx())
-                            lens(
-                                refractionHeight = 24.dp.toPx(),
-                                refractionAmount = 24.dp.toPx()
-                            )
-                        },
-                        onDrawSurface = { drawRect(containerColor) }
-                    )
+                    // 只记录图标副本，不再给 tabsBackdrop 叠一层完整玻璃外壳。
+                    // 旧实现会把这层半透明外壳再次合成到选中胶囊，形成额外蒙层。
                     .then(interactiveHighlight.modifier)
                     .height(56.dp)
                     .padding(horizontal = 4.dp),
@@ -564,14 +565,19 @@ private fun GlassBar(
                         },
                         onDrawSurface = {
                             val progress = dampedDragAnimation.pressProgress
-                            drawRect(
-                                color = if (darkTheme) Color.White.copy(alpha = 0.1f)
-                                else Color.Black.copy(alpha = 0.1f),
-                                alpha = 1f - progress
+                            drawRoundRect(
+                                color = if (darkTheme) Color.White.copy(alpha = 0.08f)
+                                else accentColor.copy(alpha = 0.07f),
+                                alpha = 1f - progress,
+                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
                             )
-                            drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                            drawRoundRect(
+                                color = Color.Black.copy(alpha = 0.02f * progress),
+                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f)
+                            )
                         }
                     )
+                    .clip(pillShape)
                     .innerShadow(shape = pillShape) {
                         InnerShadow(
                             radius = 8.dp * dampedDragAnimation.pressProgress,
@@ -958,4 +964,4 @@ half4 main(float2 coord) {
 
     return color;
 }
-"""
+"""\n

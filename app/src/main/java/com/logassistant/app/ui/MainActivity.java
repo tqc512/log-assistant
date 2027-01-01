@@ -41,6 +41,7 @@ import com.logassistant.app.domain.CaptureOptions.CaptureMode;
 import com.logassistant.app.domain.LogPreset;
 import com.logassistant.app.service.LogCaptureService;
 import com.logassistant.app.service.ScheduleReceiver;
+import com.logassistant.app.service.WirelessAdbPairingService;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -85,6 +86,13 @@ public final class MainActivity extends AppCompatActivity {
     private boolean durationDialogShowing;
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
+            if (WirelessAdbPairingService.ACTION_STATUS_CHANGED.equals(intent.getAction())) {
+                if (!rootMode && connection != null) {
+                    connection.setText("● 无线 ADB 已连接，采集会直接使用 adbd shell");
+                    connection.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.brand_primary));
+                }
+                return;
+            }
             if (!LogCaptureService.ACTION_STATUS.equals(intent.getAction())) return;
             String message = intent.getStringExtra(LogCaptureService.EXTRA_STATUS);
             String directory = intent.getStringExtra(LogCaptureService.EXTRA_PATH);
@@ -122,7 +130,7 @@ public final class MainActivity extends AppCompatActivity {
             fallbackParams.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
             fallbackParams.leftMargin = (int) (18 * density);
             fallbackParams.rightMargin = (int) (18 * density);
-            fallbackParams.bottomMargin = (int) (12 * density);
+            fallbackParams.bottomMargin = (int) (4 * density);
             ((android.widget.FrameLayout) contentRoot).addView(fallbackBar, fallbackParams);
             setContentView(contentRoot);
         }
@@ -276,7 +284,7 @@ public final class MainActivity extends AppCompatActivity {
     private void showWirelessGuide() {
         new AlertDialog.Builder(this)
                 .setTitle("选择 ADB 授权方式")
-                .setMessage("Android 11 以上支持无线调试。系统无线调试路径由日志助手自己完成配对，配对码不会交给 Shizuku。你也可以选择 Shizuku，由 Shizuku 把已经获得的 shell 能力授权给日志助手。")
+                .setMessage("Android 11 以上支持无线调试。系统无线调试路径由日志助手自己完成配对，端点由 mDNS 自动发现。开始监听后，请在系统设置中点击“使用配对码配对设备”，再直接在日志助手的状态栏通知中输入 6 位配对码。关闭页面不会中断监听，配对码不会交给 Shizuku。你也可以选择 Shizuku，由 Shizuku 把已经获得的 shell 能力授权给日志助手。")
                 .setNegativeButton("关闭", null)
                 .setNeutralButton("从 Shizuku 获取", (dialog, which) -> {
                     if (!AdbAuthorization.openShizuku(this)) Toast.makeText(this, "没有找到 Shizuku，请先安装官方版本", Toast.LENGTH_LONG).show();
@@ -291,7 +299,7 @@ public final class MainActivity extends AppCompatActivity {
     private void showAboutDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("开源与第三方声明")
-                .setMessage("日志助手采用 AGPL-3.0-or-later 开源。底栏的同源实现来自 LiquidGlassBar，它的 NOTICE 记录了 KernelSU FloatingBottomBar、Lens 和拖拽交互的来源。当前 APK 在 Android 6.0 上使用兼容 Java 绘制，在 Android 7.0 以上保持相同的拖拽和选中胶囊交互。\n\nLiquidGlassBar\nhttps://github.com/wzhdgithub/LiquidGlassBar\n\nKernelSU\nhttps://github.com/tiann/KernelSU")
+                .setMessage("日志助手采用 AGPL-3.0-or-later 开源。底栏的同源实现来自 LiquidGlassBar，它的 NOTICE 记录了 KernelSU FloatingBottomBar、Lens 和拖拽交互的来源。当前 APK 在 Android 6.0 上使用兼容 Java 绘制，在 Android 7.0 以上保持相同的拖拽和选中胶囊交互。\n\nLiquidGlassBar\nhttps://github.com/wzhdgithub/LiquidGlassBar\n\nKernelSU\nhttps://github.com/tiann/KernelSU\n\nKadb 与 Kadb mDNS\nhttps://github.com/flyfishxu/Kadb\nhttps://github.com/flyfishxu/Kadb/blob/main/docs/mdns.md\n\nShizuku RemoteInput 配对交互参考\nhttps://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/adb/AdbPairingService.kt\n\nShizuku API\nhttps://github.com/RikkaApps/Shizuku-API/blob/master/README.md")
                 .setNegativeButton("打开 LiquidGlassBar", (dialog, which) -> openUrl("https://github.com/wzhdgithub/LiquidGlassBar"))
                 .setNeutralButton("打开 KernelSU", (dialog, which) -> openUrl("https://github.com/tiann/KernelSU"))
                 .setPositiveButton("知道了", null)
@@ -453,8 +461,13 @@ public final class MainActivity extends AppCompatActivity {
     @Override protected void onStart() {
         super.onStart();
         IntentFilter filter = new IntentFilter(LogCaptureService.ACTION_STATUS);
+        filter.addAction(WirelessAdbPairingService.ACTION_STATUS_CHANGED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(statusReceiver, filter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(statusReceiver, filter);
+        if (!rootMode && WirelessAdbCommandExecutor.isConfigured(this)) {
+            connection.setText("● 无线 ADB 已连接，采集会直接使用 adbd shell");
+            connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
+        }
     }
 
     @Override protected void onStop() {

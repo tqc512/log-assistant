@@ -28,7 +28,7 @@ public final class OnboardingActivity extends AppCompatActivity {
     private static final int REQUEST_STORAGE = 101;
     private final String[] titles = {"开始使用：先完成授权", "Root 模式能做什么", "日志采集怎么选", "隐私与存储", "完成前的检查"};
     private final String[] bodies = {
-            "通知权限必须先允许，日志助手会用通知栏显示持续采集状态。\n\nAndroid 11 及以上有两条入口。第一条由日志助手自己完成无线调试配对，配对码不会交给 Shizuku。第二条打开 Shizuku，在 Shizuku 获得 shell 能力后请求授权给日志助手。",
+            "通知权限必须先允许，日志助手会用通知栏显示持续采集状态，也会在通知栏接收无线调试配对码。\n\nAndroid 11 及以上有两条入口。第一条由日志助手自己通过 mDNS 发现无线调试端点，点击“使用配对码配对设备”后，直接在日志助手的状态栏通知中输入 6 位配对码。离开页面不会中断监听，配对码不会交给 Shizuku。第二条打开 Shizuku，在 Shizuku 获得 shell 能力后请求授权给日志助手。",
             "Root 模式会在你确认后调用 su，尝试补充 dmesg、pstore、/proc/last_kmsg 等更底层信息。Root 不会默认开启，也不会绕过系统的授权弹窗。\n\n没有 root 时仍可正常使用 ADB 或 Shizuku 模式。",
             "过去读取已经发生的日志，未来持续记录后续变化，现在抓取最近几分钟的快照。\n\n底栏可以拖动切换，应用对象可以选择全局、单个或多个应用，时间范围和日志预设都可以继续细分。",
             "日志可能包含通知内容、账号标识、网络地址和应用行为。分享前请打开采集目录检查内容。\n\nAndroid 10 及以上使用应用专属目录。Android 6–9 只在需要写入共享目录时请求“照片和文件”权限。",

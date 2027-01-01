@@ -83,7 +83,7 @@ fun LogAssistantGlassHost(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = 18.dp, end = 18.dp, bottom = 12.dp)
+                    .padding(start = 18.dp, end = 18.dp, bottom = 4.dp)
                     .height(56.dp)
             )
         },
@@ -96,7 +96,7 @@ fun LogAssistantGlassHost(
                         barVisible = y <= oldY + 2
                     }
                 },
-                // GlassShell 的玻璃分支是悬浮底栏。把上游的 88dp 预留空间传给滚动
+                // GlassShell 的玻璃分支是悬浮底栏。把上游的 104dp 预留空间传给滚动
                 // 容器，避免首页底部的“开始采集”行被半透明底栏盖住，同时仍保留
                 // SpringScrollView 的越界回弹和向下滚动空间。
                 modifier = Modifier

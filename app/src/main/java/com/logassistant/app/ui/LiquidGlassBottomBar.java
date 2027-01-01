@@ -44,12 +44,14 @@ public final class LiquidGlassBottomBar extends View {
         density = getResources().getDisplayMetrics().density;
         setFocusable(true);
         setClickable(true);
-        setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-        surface.setColor(Color.argb(236, 248, 250, 255));
+        // The fallback uses gradients and simple paths only. Keeping it on the
+        // hardware canvas avoids the software-layer hitch during horizontal drags.
+        setLayerType(View.LAYER_TYPE_NONE, null);
+        surface.setColor(Color.argb(224, 248, 250, 255));
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(dp(1));
-        border.setColor(Color.argb(170, 255, 255, 255));
-        capsule.setColor(Color.argb(42, 36, 87, 214));
+        border.setColor(Color.argb(145, 255, 255, 255));
+        capsule.setColor(Color.argb(34, 36, 87, 214));
         text.setTextSize(dp(15));
         text.setTypeface(Typeface.create("sans", Typeface.BOLD));
         icon.setStyle(Paint.Style.STROKE);
