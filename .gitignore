@@ -7,3 +7,4 @@ local.properties
 captures/
 *.log
 outputs/*.apk
+work/
