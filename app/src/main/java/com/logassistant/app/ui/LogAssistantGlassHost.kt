@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.ViewCompat
 import com.logassistant.app.R
 import io.github.wzhdgithub.liquidglass.GlassBarItem
 import io.github.wzhdgithub.liquidglass.GlassShell
@@ -80,8 +81,9 @@ fun LogAssistantGlassHost(
         },
         content = {
             AndroidView(
-                factory = { contentView },
+                factory = { contentView.also { ViewCompat.requestApplyInsets(it) } },
                 update = { view ->
+                    ViewCompat.requestApplyInsets(view)
                     view.findViewById<SpringScrollView>(R.id.mainScroll)?.setOnScrollChangeListener { _, _, y, _, oldY ->
                         barVisible = y <= oldY + 2
                     }

@@ -74,5 +74,5 @@ public class ShellCommandExecutor implements CommandExecutor {
     }
 
     @Override public boolean isAvailable() { return true; }
-    @Override public String getDisplayName() { return root ? "Root shell" : "ADB shell bridge"; }
+    @Override public String getDisplayName() { return root ? "Root shell" : "本地 shell（未授权 ADB）"; }
 }

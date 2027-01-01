@@ -8,23 +8,30 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.widget.Button;
 import android.widget.TextView;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.Toast;
+import android.net.Uri;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.logassistant.app.R;
+import com.logassistant.app.data.ShizukuCommandExecutor;
+import androidx.core.view.WindowCompat;
+import rikka.shizuku.Shizuku;
 
 public final class OnboardingActivity extends AppCompatActivity {
     private static final String PREFS = "log_assistant";
     private static final String KEY_DONE = "onboarding_done";
     private static final int REQUEST_NOTIFICATION = 100;
     private static final int REQUEST_STORAGE = 101;
-    private final String[] titles = {"欢迎使用日志助手", "权限检查：通知优先", "ADB shell 通道", "Root 模式能做什么", "开始前的隐私提醒"};
+    private final String[] titles = {"开始使用：先完成授权", "Root 模式能做什么", "日志采集怎么选", "隐私与存储", "完成前的检查"};
     private final String[] bodies = {
-            "日志助手把常见的 Android 日志采集流程做成了几个简单步骤。你可以采集系统日志、按应用过滤、持续观察问题，并把结果分享给开发者。\n\n整个应用开源，采集文件保存在应用专属目录。",
-            "通知权限是第一项检查。Android 13 及以上必须允许“日志助手”发送通知，持续采集的停止按钮、状态和无线调试引导都会放在通知栏。拒绝后仍可打开应用，但持续采集体验会受影响。\n\n下面是 ADB shell 通道，它不是普通 Android 运行时权限。",
-            "ADB 模式是推荐入口。专业名称是“无线调试 / ADB shell 通道”。Android 11 以上可以在开发者选项开启无线调试，再通过已配对的 Shizuku 或外部 ADB bridge 提供 shell 能力。\n\n普通 APK 不能自己伪造桌面 adb 授权，设备或 ROM 限制的项目会明确写入能力报告。",
-            "Root 模式会在你确认后调用 su，尝试补充 dmesg、pstore、/proc/last_kmsg 等更底层信息。Root 不会默认开启，也不会绕过系统的授权弹窗。\n\n没有 root 时仍可正常使用 ADB 模式。",
-            "日志可能包含通知内容、账号标识、网络地址和应用行为。分享前请打开采集目录检查内容。\n\n存储方面，Android 10 及以上使用应用专属目录，不需要广泛存储权限。Android 6–9 只在需要写入共享目录时请求“照片和文件”权限。应用列表使用系统包可见性能力，不会读取应用私有数据。"
+            "通知权限必须先允许，日志助手会用通知栏显示持续采集状态和授权提示。\n\nAndroid 11 及以上有两条入口。第一条会打开系统开发者选项并在通知栏给出配对提示。普通 APK 不能直接把自己变成 adbd，完成配对后仍需要 Shizuku 或其他 ADB bridge 才能提供 shell。第二条会直接打开 Shizuku，并在它在线后请求日志助手的 shell 权限。",
+            "Root 模式会在你确认后调用 su，尝试补充 dmesg、pstore、/proc/last_kmsg 等更底层信息。Root 不会默认开启，也不会绕过系统的授权弹窗。\n\n没有 root 时仍可正常使用 ADB 或 Shizuku 模式。",
+            "过去读取已经发生的日志，未来持续记录后续变化，现在抓取最近几分钟的快照。\n\n底栏可以拖动切换，应用对象可以选择全局、单个或多个应用，时间范围和日志预设都可以继续细分。",
+            "日志可能包含通知内容、账号标识、网络地址和应用行为。分享前请打开采集目录检查内容。\n\nAndroid 10 及以上使用应用专属目录。Android 6–9 只在需要写入共享目录时请求“照片和文件”权限。",
+            "项目完全开源，采用 AGPL-3.0-or-later。采集能力会受 Android 版本、厂商 ROM、SELinux 和目标应用权限限制。能力报告会把成功和失败的项目分别记录下来。"
     };
     private int page = 0;
     private TextView title;
@@ -32,22 +39,73 @@ public final class OnboardingActivity extends AppCompatActivity {
     private TextView step;
     private Button back;
     private Button next;
+    private LinearLayout adbActions;
+    private Button wirelessPair;
+    private Button shizuku;
+    private TextView adbStatus;
     private boolean permissionPageEntered;
+    private static final int REQUEST_SHIZUKU = 200;
+    private final Shizuku.OnRequestPermissionResultListener shizukuPermissionListener =
+            (requestCode, grantResult) -> runOnUiThread(() -> {
+                if (requestCode != REQUEST_SHIZUKU) return;
+                Toast.makeText(this, grantResult == PackageManager.PERMISSION_GRANTED
+                        ? "Shizuku 已授权，日志助手会优先使用 ADB shell"
+                        : "Shizuku 权限未授予，仍可继续使用有限的本地 shell", Toast.LENGTH_LONG).show();
+                render();
+            });
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_onboarding);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        SystemBars.install(findViewById(R.id.onboardingRoot));
         title = findViewById(R.id.onboardingTitle);
         body = findViewById(R.id.onboardingBody);
         step = findViewById(R.id.onboardingStep);
         back = findViewById(R.id.btnOnboardingBack);
         next = findViewById(R.id.btnOnboardingNext);
+        adbActions = findViewById(R.id.adbActions);
+        wirelessPair = findViewById(R.id.btnWirelessPair);
+        shizuku = findViewById(R.id.btnShizuku);
+        adbStatus = findViewById(R.id.txtAdbStatus);
         back.setOnClickListener(v -> { if (page > 0) { page--; render(); } });
         next.setOnClickListener(v -> {
             if (page < titles.length - 1) { page++; render(); }
             else finishOnboarding();
         });
+        wirelessPair.setOnClickListener(v -> AdbAuthorization.openWirelessDebugging(this));
+        shizuku.setOnClickListener(v -> {
+            if (!AdbAuthorization.openShizuku(this)) {
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                        .setTitle("需要先安装 Shizuku")
+                        .setMessage("Shizuku 会负责无线调试配对和 ADB shell 授权。安装后回到这里，点击“从 Shizuku 获取”。")
+                        .setNegativeButton("取消", null)
+                        .setPositiveButton("打开下载页", (dialog, which) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases"))))
+                        .show();
+            } else requestShizukuPermissionIfPossible();
+        });
+        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener);
+        Shizuku.addBinderReceivedListenerSticky(this::requestShizukuPermissionIfPossible);
         render();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        requestShizukuPermissionIfPossible();
+        if (page == 0) render();
+    }
+
+    private void requestShizukuPermissionIfPossible() {
+        try {
+            if (ShizukuCommandExecutor.isBinderReceived() && !ShizukuCommandExecutor.hasPermission()) {
+                ShizukuCommandExecutor.requestPermission(REQUEST_SHIZUKU);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    @Override protected void onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener);
+        super.onDestroy();
     }
 
     private void render() {
@@ -56,9 +114,17 @@ public final class OnboardingActivity extends AppCompatActivity {
         step.setText(String.format("第 %d / %d 步", page + 1, titles.length));
         back.setEnabled(page > 0);
         next.setText(page == titles.length - 1 ? "进入日志助手" : "下一步");
-        if (page == 1 && !permissionPageEntered) {
+        adbActions.setVisibility(page == 0 ? View.VISIBLE : View.GONE);
+        if (page == 0 && !permissionPageEntered) {
             permissionPageEntered = true;
             requestNotificationThenStorage();
+        }
+        if (page == 0) {
+            adbStatus.setText(ShizukuCommandExecutor.isReady()
+                    ? "● Shizuku 已授权，采集时会优先使用 Shizuku shell"
+                    : (ShizukuCommandExecutor.isBinderReceived()
+                    ? "● 已发现 Shizuku，请在系统弹窗中允许日志助手"
+                    : "● 尚未建立 ADB / Shizuku shell 通道"));
         }
     }
 

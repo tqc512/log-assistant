@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
-    <uses-sdk tools:overrideLibrary="io.github.wzhdgithub.liquidglass" />
+    <uses-sdk tools:overrideLibrary="io.github.wzhdgithub.liquidglass,rikka.shizuku.api" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
@@ -26,7 +26,14 @@
             android:name=".service.LogCaptureService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <receiver android:name=".service.ScheduleReceiver" android:exported="false" />
+        <receiver android:name=".ui.AdbPairingReceiver" android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

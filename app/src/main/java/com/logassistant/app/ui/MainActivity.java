@@ -25,6 +25,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
@@ -32,6 +33,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.logassistant.app.R;
 import com.logassistant.app.data.AppRepository;
 import com.logassistant.app.data.RootCommandExecutor;
+import com.logassistant.app.data.ShizukuCommandExecutor;
 import com.logassistant.app.domain.AppInfo;
 import com.logassistant.app.domain.CaptureOptions;
 import com.logassistant.app.domain.CaptureOptions.CaptureMode;
@@ -103,6 +105,8 @@ public final class MainActivity extends AppCompatActivity {
             return;
         }
         contentRoot = getLayoutInflater().inflate(R.layout.activity_main, null, false);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        SystemBars.install(contentRoot);
         if (Build.VERSION.SDK_INT >= 24) {
             setContentView(LogAssistantGlassHostKt.createLogAssistantGlassView(this, contentRoot, 0, index -> {
                 onGlassModeSelected(index);
@@ -161,7 +165,9 @@ public final class MainActivity extends AppCompatActivity {
             rootMode = checkedId == R.id.modeRoot;
             if (rootMode) checkRootAsync();
             else {
-                connection.setText("● ADB bridge 待用");
+                connection.setText(ShizukuCommandExecutor.isReady()
+                        ? "● Shizuku 已授权，采集会优先使用 ADB shell"
+                        : "● ADB / Shizuku 待用");
                 connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
             }
         });
@@ -261,10 +267,15 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void showWirelessGuide() {
-        new AlertDialog.Builder(this).setTitle("打开无线调试").setMessage("1. 打开系统设置 → 关于手机，连续点击版本号开启开发者选项。\n\n2. 进入开发者选项 → 无线调试，打开开关。\n\n3. Android 11 以上可以使用“使用配对码配对设备”。配对后仍需要 Shizuku 或外部 ADB bridge 提供 shell 通道，普通 APK 不能伪造桌面 adb 的授权。\n\n4. 回到日志助手后先运行一次基础诊断，查看 CAPABILITIES.txt 中的实际权限。").setNegativeButton("知道了", null).setPositiveButton("打开设置", (dialog, which) -> {
-            try { startActivity(new Intent("android.settings.WIRELESS_DEBUGGING_SETTINGS")); }
-            catch (Exception ignored) { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
-        }).show();
+        new AlertDialog.Builder(this)
+                .setTitle("选择 ADB 授权方式")
+                .setMessage("Android 11 以上支持无线调试。你可以打开系统开发者选项查看配对入口，也可以打开 Shizuku，由 Shizuku 负责配对并向日志助手提供 shell 权限。\n\n普通 APK 不能直接授予自己 adbd shell。系统配对码需要交给 Shizuku 或其他 ADB bridge，完成授权后日志助手会自动优先使用 Shizuku shell。")
+                .setNegativeButton("关闭", null)
+                .setNeutralButton("打开 Shizuku", (dialog, which) -> {
+                    if (!AdbAuthorization.openShizuku(this)) Toast.makeText(this, "没有找到 Shizuku，请先安装官方版本", Toast.LENGTH_LONG).show();
+                })
+                .setPositiveButton("打开系统设置", (dialog, which) -> AdbAuthorization.openWirelessDebugging(this))
+                .show();
     }
 
     private void showAboutDialog() {

@@ -11,14 +11,15 @@ android {
         applicationId 'com.logassistant.app'
         minSdk 23
         targetSdk 35
-        versionCode 3
-        versionName '0.3.1'
+        versionCode 4
+        versionName '1.0.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -51,5 +52,7 @@ dependencies {
     implementation 'androidx.core:core:1.13.0'
     implementation 'androidx.activity:activity:1.8.2'
     implementation 'com.google.android.material:material:1.14.0'
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
     testImplementation 'junit:junit:4.13.2'
 }
