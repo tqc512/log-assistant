@@ -14,12 +14,13 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.Build;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.EditText;
+import android.text.InputType;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
@@ -62,6 +63,8 @@ public final class MainActivity extends AppCompatActivity {
     private Spinner appSpinner;
     private Spinner presetSpinner;
     private Spinner captureModeSpinner;
+    private Spinner pastRangeSpinner;
+    private Spinner futureDurationSpinner;
     private SwitchMaterial continuous;
     private MaterialButton captureButton;
     private TextView connection;
@@ -69,6 +72,13 @@ public final class MainActivity extends AppCompatActivity {
     private TextView path;
     private TextView selectedAppsText;
     private MaterialButtonToggleGroup modeGroup;
+    private MaterialButtonToggleGroup bottomModeGroup;
+    private View pastPanel;
+    private View futurePanel;
+    private View nowPanel;
+    private CaptureMode uiMode = CaptureMode.HISTORY;
+    private int customFutureMinutes = 30;
+    private boolean durationDialogShowing;
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (!LogCaptureService.ACTION_STATUS.equals(intent.getAction())) return;
@@ -102,6 +112,8 @@ public final class MainActivity extends AppCompatActivity {
         appSpinner = findViewById(R.id.appSpinner);
         presetSpinner = findViewById(R.id.presetSpinner);
         captureModeSpinner = findViewById(R.id.captureModeSpinner);
+        pastRangeSpinner = findViewById(R.id.pastRangeSpinner);
+        futureDurationSpinner = findViewById(R.id.futureDurationSpinner);
         continuous = findViewById(R.id.switchContinuous);
         captureButton = findViewById(R.id.btnCapture);
         connection = findViewById(R.id.txtConnection);
@@ -109,6 +121,10 @@ public final class MainActivity extends AppCompatActivity {
         path = findViewById(R.id.txtPath);
         selectedAppsText = findViewById(R.id.txtSelectedApps);
         modeGroup = findViewById(R.id.modeGroup);
+        bottomModeGroup = findViewById(R.id.bottomModeGroup);
+        pastPanel = findViewById(R.id.pastPanel);
+        futurePanel = findViewById(R.id.futurePanel);
+        nowPanel = findViewById(R.id.nowPanel);
         captureButton.setOnClickListener(v -> toggleCapture());
         findViewById(R.id.btnRefreshApps).setOnClickListener(v -> loadApps());
         findViewById(R.id.btnChooseApps).setOnClickListener(v -> chooseApps());
@@ -131,16 +147,40 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void configurePresets() {
-        captureModeSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("瞬时日志（当前快照）", "历史日志（读取缓冲区）", "持续日志（未来日志）")));
-        captureModeSpinner.setSelection(0);
-        captureModeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { continuous.setChecked(position == 2); }
+        captureModeSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("过去", "未来", "现在")));
+        pastRangeSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("最近 1 小时", "最近 3 小时", "最近 6 小时", "最近 12 小时", "最近 24 小时", "设备保留的全部日志", "上次开机以来", "上次关机前（ROM 支持时）")));
+        futureDurationSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("持续 30 分钟", "持续 1 小时", "持续 2 小时", "持续 6 小时", "持续到手动停止（最长 24 小时）", "自定义时长")));
+        futureDurationSpinner.setSelection(0);
+        futureDurationSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (position == 5 && !durationDialogShowing) {
+                    durationDialogShowing = true;
+                    showCustomDurationDialog(() -> durationDialogShowing = false);
+                }
+            }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        bottomModeGroup.check(R.id.navPast);
+        bottomModeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            if (checkedId == R.id.navPast) setCaptureMode(CaptureMode.HISTORY);
+            else if (checkedId == R.id.navFuture) setCaptureMode(CaptureMode.CONTINUOUS);
+            else setCaptureMode(CaptureMode.INSTANT);
         });
         List<String> labels = new ArrayList<>();
         for (LogPreset preset : LogPreset.values()) labels.add(preset.getTitle() + "  ·  " + preset.getDescription());
         presetSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
         presetSpinner.setSelection(0);
+        setCaptureMode(CaptureMode.HISTORY);
+    }
+
+    private void setCaptureMode(CaptureMode mode) {
+        uiMode = mode;
+        pastPanel.setVisibility(mode == CaptureMode.HISTORY ? View.VISIBLE : View.GONE);
+        futurePanel.setVisibility(mode == CaptureMode.CONTINUOUS ? View.VISIBLE : View.GONE);
+        nowPanel.setVisibility(mode == CaptureMode.INSTANT ? View.VISIBLE : View.GONE);
+        continuous.setChecked(mode == CaptureMode.CONTINUOUS);
+        captureModeSpinner.setSelection(mode == CaptureMode.HISTORY ? 0 : mode == CaptureMode.CONTINUOUS ? 1 : 2);
     }
 
     private void loadApps() {
@@ -185,17 +225,48 @@ public final class MainActivity extends AppCompatActivity {
             startService(new Intent(this, LogCaptureService.class).setAction(LogCaptureService.ACTION_STOP));
             return;
         }
+        Intent intent = buildCaptureIntent(uiMode);
+        ContextCompat.startForegroundService(this, intent);
+        capturing = true;
+        status.setText("正在启动采集…");
+        updateCaptureButton();
+    }
+
+    private Intent buildCaptureIntent(CaptureMode mode) {
         LogPreset preset = LogPreset.values()[Math.max(0, presetSpinner.getSelectedItemPosition())];
         List<String> packages = new ArrayList<>(selectedPackages);
         if (packages.isEmpty() && appSpinner.getSelectedItemPosition() > 0 && appSpinner.getSelectedItemPosition() - 1 < apps.size()) packages.add(apps.get(appSpinner.getSelectedItemPosition() - 1).getPackageName());
         Set<CaptureOptions.LogType> types = EnumSet.copyOf(preset.getTypes());
         if (rootMode) types.add(CaptureOptions.LogType.KERNEL);
-        CaptureMode mode = captureModeSpinner.getSelectedItemPosition() == 2 ? CaptureMode.CONTINUOUS : (captureModeSpinner.getSelectedItemPosition() == 1 ? CaptureMode.HISTORY : CaptureMode.INSTANT);
-        Intent intent = LogCaptureService.startIntent(this, rootMode, mode, packages, preset.name().toLowerCase(), types, 30);
-        ContextCompat.startForegroundService(this, intent);
-        capturing = true;
-        status.setText("正在启动采集…");
-        updateCaptureButton();
+        int maxMinutes = mode == CaptureMode.CONTINUOUS ? futureDurationMinutes() : 1;
+        int lookback = 0;
+        String scope = "";
+        if (mode == CaptureMode.HISTORY) {
+            int position = pastRangeSpinner.getSelectedItemPosition();
+            int[] hours = {1, 3, 6, 12, 24, 0, 0, 0};
+            lookback = hours[Math.max(0, Math.min(position, hours.length - 1))] * 60;
+            scope = pastRangeSpinner.getSelectedItem() == null ? "设备保留的全部日志" : String.valueOf(pastRangeSpinner.getSelectedItem());
+        } else if (mode == CaptureMode.INSTANT) {
+            lookback = 5;
+            scope = "最近 5 分钟";
+        } else {
+            scope = "持续未来日志";
+        }
+        Intent intent = LogCaptureService.startIntent(this, rootMode, mode, packages, preset.name().toLowerCase(), types, maxMinutes);
+        intent.putExtra(LogCaptureService.EXTRA_LOOKBACK_MINUTES, lookback);
+        intent.putExtra(LogCaptureService.EXTRA_HISTORY_SCOPE, scope);
+        return intent;
+    }
+
+    private int futureDurationMinutes() {
+        switch (futureDurationSpinner.getSelectedItemPosition()) {
+            case 1: return 60;
+            case 2: return 120;
+            case 3: return 360;
+            case 4: return 1440;
+            case 5: return customFutureMinutes;
+            default: return 30;
+        }
     }
 
     private void chooseApps() {
@@ -216,6 +287,14 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void scheduleCapture() {
+        if (futureDurationSpinner.getSelectedItemPosition() == 5) {
+            showCustomDurationDialog(() -> scheduleCaptureAt(futureDurationMinutes()));
+            return;
+        }
+        scheduleCaptureAt(futureDurationMinutes());
+    }
+
+    private void scheduleCaptureAt(int durationMinutes) {
         Calendar calendar = Calendar.getInstance();
         calendar.add(Calendar.MINUTE, 5);
         DatePickerDialog dateDialog = new DatePickerDialog(this, (view, year, month, day) -> {
@@ -223,18 +302,28 @@ public final class MainActivity extends AppCompatActivity {
                 Calendar trigger = Calendar.getInstance();
                 trigger.set(year, month, day, hour, minute, 0);
                 if (trigger.getTimeInMillis() <= System.currentTimeMillis()) { Toast.makeText(this, "请选择未来的时间", Toast.LENGTH_LONG).show(); return; }
-                LogPreset preset = LogPreset.values()[Math.max(0, presetSpinner.getSelectedItemPosition())];
-                List<String> packages = new ArrayList<>(selectedPackages);
-                if (packages.isEmpty() && appSpinner.getSelectedItemPosition() > 0 && appSpinner.getSelectedItemPosition() - 1 < apps.size()) packages.add(apps.get(appSpinner.getSelectedItemPosition() - 1).getPackageName());
-                Set<CaptureOptions.LogType> types = EnumSet.copyOf(preset.getTypes());
-                if (rootMode) types.add(CaptureOptions.LogType.KERNEL);
-                CaptureMode mode = captureModeSpinner.getSelectedItemPosition() == 2 ? CaptureMode.CONTINUOUS : (captureModeSpinner.getSelectedItemPosition() == 1 ? CaptureMode.HISTORY : CaptureMode.INSTANT);
-                ScheduleReceiver.schedule(this, trigger.getTimeInMillis(), LogCaptureService.startIntent(this, rootMode, mode, packages, preset.name().toLowerCase(), types, 30));
+                Intent capture = buildCaptureIntent(CaptureMode.CONTINUOUS);
+                capture.putExtra(LogCaptureService.EXTRA_MAX_MINUTES, durationMinutes);
+                ScheduleReceiver.schedule(this, trigger.getTimeInMillis(), capture);
                 status.setText("已安排在 " + String.format("%04d-%02d-%02d %02d:%02d", year, month + 1, day, hour, minute) + " 采集");
             }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), true);
             timeDialog.show();
         }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH));
         dateDialog.show();
+    }
+
+    private void showCustomDurationDialog(Runnable after) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setHint("分钟，例如 45");
+        input.setText(String.valueOf(customFutureMinutes));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("自定义持续时间").setMessage("请输入采集分钟数，最多 1440 分钟（24 小时）。").setView(input).setNegativeButton("取消", null).setPositiveButton("保存", (dialogInterface, which) -> {
+            try { customFutureMinutes = Math.max(1, Math.min(1440, Integer.parseInt(input.getText().toString().trim()))); } catch (NumberFormatException ignored) { customFutureMinutes = 30; }
+            if (after != null) after.run();
+        }).create();
+        dialog.setOnDismissListener(ignored -> durationDialogShowing = false);
+        dialog.show();
     }
 
     private void updateCaptureButton() {

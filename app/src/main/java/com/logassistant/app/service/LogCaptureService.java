@@ -51,6 +51,8 @@ public final class LogCaptureService extends Service {
     public static final String EXTRA_PACKAGE = "package";
     public static final String EXTRA_PACKAGES = "packages";
     public static final String EXTRA_MODE = "capture_mode";
+    public static final String EXTRA_LOOKBACK_MINUTES = "lookback_minutes";
+    public static final String EXTRA_HISTORY_SCOPE = "history_scope";
     public static final String EXTRA_PRESET = "preset";
     public static final String EXTRA_TYPES = "types";
     public static final String EXTRA_MAX_MINUTES = "max_minutes";
@@ -103,14 +105,16 @@ public final class LogCaptureService extends Service {
             String preset = intent.getStringExtra(EXTRA_PRESET);
             ArrayList<String> names = intent.getStringArrayListExtra(EXTRA_TYPES);
             int maxMinutes = intent.getIntExtra(EXTRA_MAX_MINUTES, 30);
+            int lookbackMinutes = intent.getIntExtra(EXTRA_LOOKBACK_MINUTES, 0);
+            String historyScope = intent.getStringExtra(EXTRA_HISTORY_SCOPE);
             String modeName = intent.getStringExtra(EXTRA_MODE);
             startForeground(NOTIFICATION_ID, buildNotification("准备中…", true));
-            worker.submit(() -> collect(root, continuous, pkg, packages, preset, names, maxMinutes, modeName));
+            worker.submit(() -> collect(root, continuous, pkg, packages, preset, names, maxMinutes, modeName, lookbackMinutes, historyScope));
         }
         return START_NOT_STICKY;
     }
 
-    private void collect(boolean root, boolean continuous, String pkg, ArrayList<String> packages, String preset, ArrayList<String> names, int maxMinutes, String modeName) {
+    private void collect(boolean root, boolean continuous, String pkg, ArrayList<String> packages, String preset, ArrayList<String> names, int maxMinutes, String modeName, int lookbackMinutes, String historyScope) {
         Set<CaptureOptions.LogType> types = EnumSet.noneOf(CaptureOptions.LogType.class);
         if (names != null) for (String name : names) try { types.add(CaptureOptions.LogType.valueOf(name)); } catch (IllegalArgumentException ignored) { }
         if (packages == null) {
@@ -119,7 +123,7 @@ public final class LogCaptureService extends Service {
         }
         CaptureMode mode;
         try { mode = CaptureMode.valueOf(modeName == null ? (continuous ? "CONTINUOUS" : "INSTANT") : modeName); } catch (IllegalArgumentException error) { mode = continuous ? CaptureMode.CONTINUOUS : CaptureMode.INSTANT; }
-        CaptureOptions options = new CaptureOptions(types, packages, mode, 256L * 1024L * 1024L, maxMinutes);
+        CaptureOptions options = new CaptureOptions(types, packages, mode, 256L * 1024L * 1024L, maxMinutes, lookbackMinutes, historyScope);
         CommandExecutor executor = root ? new RootCommandExecutor() : AdbBridge.create(this);
         if (root && !((RootCommandExecutor) executor).hasRoot()) {
             sendStatus("Root 授权失败，请在 Magisk 或超级用户管理器中允许本应用", "", 0);
@@ -182,7 +186,7 @@ public final class LogCaptureService extends Service {
     }
 
     private void writeMetadata(File dir, boolean root, CaptureOptions options, String transport) throws IOException {
-        String text = "日志助手采集\n时间=" + new Date() + "\n模式=" + (root ? "Root" : "ADB") + "\ntransport=" + transport + "\n目标应用=" + (options.getPackageNames().isEmpty() ? "全部" : options.getPackageNames()) + "\n采集类型=" + options.getMode() + "\n持续模式=" + options.isContinuous() + "\n日志类型=" + options.getTypes() + "\n说明=部分厂商 ROM 会限制 shell 可见的日志范围，失败项会保留 .log 文件并写入错误信息。\n";
+        String text = "日志助手采集\n时间=" + new Date() + "\n模式=" + (root ? "Root" : "ADB") + "\ntransport=" + transport + "\n目标应用=" + (options.getPackageNames().isEmpty() ? "全部" : options.getPackageNames()) + "\n采集类型=" + options.getMode() + "\n历史范围=" + options.getHistoryScope() + "\n回溯分钟=" + options.getLookbackMinutes() + "\n持续模式=" + options.isContinuous() + "\n日志类型=" + options.getTypes() + "\n说明=部分厂商 ROM 会限制 shell 可见的日志范围，失败项会保留 .log 文件并写入错误信息。\n";
         writeText(new File(dir, "README.txt"), text);
     }
 

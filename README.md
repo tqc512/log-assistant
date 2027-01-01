@@ -5,10 +5,8 @@
 ## 当前能力
 
 - ADB 模式和 Root 模式。ADB 模式是默认入口，Root 模式只在用户明确选择并通过 `su` 授权后启用。
-- 瞬时日志。读取当前时刻的 logcat 缓冲区快照。
-- 历史日志。读取设备当前保留的 main、system、crash、events、radio 等缓冲区。
-- 持续日志。前台服务每 8 秒轮询并以安全大小限制写入，适合复现未来发生的问题。
-- 定时采集。可以选择未来的日期和时间，使用系统 AlarmManager 触发一次采集。
+- 三种中文主模式。过去读取已经发生的历史日志，可以选择最近 1/3/6/12/24 小时、设备保留的全部日志、上次开机以来和上次关机前（是否可用取决于 ROM）。未来是持续日志，可选 30 分钟、1/2/6 小时、最长 24 小时或自定义分钟数。现在读取最近约 5 分钟的快照。
+- 定时采集。可以按手机时间选择未来的开始时间，再按持续小时数或自定义分钟数运行，使用系统 AlarmManager 触发一次持续采集。
 - 单个应用、多个应用和全局日志。多应用会为每个应用分别生成文件，应用过滤基于 `pidof` 和 logcat `--pid`，不会读取应用私有目录。
 - 日志预设。基础诊断、完整日志、崩溃与 ANR、网络问题、电量与性能。
 - 系统状态。进程、包列表、内存、图形、电池、网络和 DropBox 诊断信息。
@@ -36,7 +34,7 @@ $env:ANDROID_HOME = 'C:\Android\Sdk'
 ./gradlew assembleDebug
 ```
 
-也可以在 Android Studio 打开项目。源码采用 Java 17、Gradle 9.9.4、Android Gradle Plugin 9.4.1 和 Google Material Components（Material 2）。
+也可以在 Android Studio 打开项目。源码采用 Java 17、Gradle 9.9.4、Android Gradle Plugin 9.4.1 和 Google Material Components（Material 2）。底栏的兼容性取舍见 `docs/ui-design.md`，后续接入更强的 Compose liquid glass 组件时不需要改变采集状态模型。
 
 ## 隐私和安全
 
