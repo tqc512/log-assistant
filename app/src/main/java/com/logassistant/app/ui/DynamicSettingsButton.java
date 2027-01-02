@@ -72,11 +72,10 @@ public final class DynamicSettingsButton extends AppCompatImageButton {
     }
 
     @Override public boolean performClick() {
-        if (animator.isStarted()) {
-            animator.cancel();
-            progress = 0f;
-            animator.start();
-        }
+        // Keep the current animation phase. Resetting to zero made every tap
+        // flash back to the circle before the next polygon appeared.
+        if (!animator.isStarted()) animator.start();
+        invalidate();
         return super.performClick();
     }
 

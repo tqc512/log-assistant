@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
 private val LogAssistantColors = lightColorScheme(
     primary = Color(0xFF2457D6),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCE2FF),
+    primaryContainer = Color(0xFFBCC9FF),
     onPrimaryContainer = Color(0xFF001A41),
     secondary = Color(0xFF006B5B),
     onSecondary = Color.White,
