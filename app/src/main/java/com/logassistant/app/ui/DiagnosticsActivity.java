@@ -88,9 +88,12 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 for (CaptureHistory.Entry entry : entries) if (entry.isComplete()) completeCount++;
                 String refreshedAt = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date());
                 long freeBytes = StorageGuard.availableBytes(this);
+                java.io.File diagnosticsDir = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "diagnostics");
+                int capabilityReports = diagnosticsDir.listFiles((dir, name) -> name.startsWith("adb-capability-") && name.endsWith(".txt")) == null ? 0 : diagnosticsDir.listFiles((dir, name) -> name.startsWith("adb-capability-") && name.endsWith(".txt")).length;
                 storageSummary.setText("共 " + entries.size() + " 次采集 · 占用 " + formatBytes(bytes) +
                         "\n已完成 " + completeCount + " 次 · 未完成 " + (entries.size() - completeCount) + " 次" +
                         "\n应用可用空间：" + formatBytes(freeBytes) +
+                        "\n能力报告：" + capabilityReports + " 份" +
                         (freeBytes < StorageGuard.MIN_FREE_BYTES ? "\n建议：先清理已完成采集" : "") +
                         "\n本次扫描：" + refreshedAt +
                         "\n清理操作只会删除带有 COMPLETE.txt 的完整目录。");
