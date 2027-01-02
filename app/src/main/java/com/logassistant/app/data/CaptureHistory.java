@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
 
 /** Lightweight index of completed and in-progress capture directories. */
 public final class CaptureHistory {
@@ -21,7 +24,10 @@ public final class CaptureHistory {
         if (directories == null || directories.length == 0) return new ArrayList<>();
         Arrays.sort(directories, new Comparator<File>() {
             @Override public int compare(File left, File right) {
-                return Long.compare(right.lastModified(), left.lastModified());
+                long rightTime = captureTime(right);
+                long leftTime = captureTime(left);
+                int byCaptureTime = Long.compare(rightTime, leftTime);
+                return byCaptureTime != 0 ? byCaptureTime : Long.compare(right.lastModified(), left.lastModified());
             }
         });
         List<Entry> result = new ArrayList<>();
@@ -59,6 +65,19 @@ public final class CaptureHistory {
         return total;
     }
 
+    /** Keeps a renamed file inside its original capture position instead of moving the whole run. */
+    private static long captureTime(File directory) {
+        String name = directory.getName();
+        if (name.length() >= 15) {
+            try {
+                SimpleDateFormat format = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US);
+                format.setLenient(false);
+                return format.parse(name.substring(0, 15)).getTime();
+            } catch (ParseException ignored) { }
+        }
+        return directory.lastModified();
+    }
+
     public static final class Entry {
         private final File directory;
         private final long bytes;
@@ -73,5 +92,6 @@ public final class CaptureHistory {
         public File getDirectory() { return directory; }
         public long getBytes() { return bytes; }
         public boolean isComplete() { return complete; }
+        public long getCapturedAt() { return captureTime(directory); }
     }
 }
