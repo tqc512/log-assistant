@@ -11,4 +11,4 @@
 ## 验证
 
 - `./gradlew --no-daemon test assembleRelease`
-- APK 使用仓库签名密钥签名并通过 apksigner v1、v2、v3 校验。
+- APK 使用本机 Android debug.keystore 进行可安装验证签名，并通过 apksigner v1、v2、v3 校验。正式分发前应换成项目自己的生产签名密钥。
