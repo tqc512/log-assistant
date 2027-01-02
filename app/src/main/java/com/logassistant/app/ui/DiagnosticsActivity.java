@@ -133,6 +133,8 @@ public final class DiagnosticsActivity extends AppCompatActivity {
             String report = CapabilityProbe.run(executor, root);
             java.io.File reportFile = saveCapabilityReport(report);
             String savedPath = reportFile == null ? "未保存到文件" : reportFile.getAbsolutePath();
+            int okCount = countOccurrences(report, "[ OK ]");
+            int failCount = countOccurrences(report, "[ FAIL ]") + countOccurrences(report, "[ ERROR ]");
             runOnUiThread(() -> {
                 if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
                 lastCapabilityReport = report;
@@ -142,7 +144,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 output.setPadding(32, 24, 32, 24);
                 output.setTextSize(12);
                 new AlertDialog.Builder(this)
-                        .setTitle("ADB 能力探测结果")
+                        .setTitle("ADB 能力探测结果 · 成功 " + okCount + " · 受限 " + failCount)
                         .setMessage("结果来自当前授权通道，只读执行，不会修改系统。\n已保存：" + savedPath)
                         .setView(output)
                         .setNeutralButton("复制", (dialog, which) -> {
@@ -161,6 +163,13 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                         .show();
             });
         });
+    }
+
+    private static int countOccurrences(String text, String token) {
+        int count = 0;
+        int offset = 0;
+        while ((offset = text.indexOf(token, offset)) >= 0) { count++; offset += token.length(); }
+        return count;
     }
 
     private java.io.File saveCapabilityReport(String report) {
