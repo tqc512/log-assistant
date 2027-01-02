@@ -2,6 +2,7 @@ package com.logassistant.app.ui;
 
 import android.content.Intent;
 import android.content.ClipData;
+import android.net.Uri;
 import android.os.Build;
 import android.os.StatFs;
 import android.os.Bundle;
@@ -12,6 +13,7 @@ import android.content.pm.PackageInfo;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
+import androidx.core.content.FileProvider;
 
 import com.logassistant.app.R;
 import com.logassistant.app.data.ThemePreference;
@@ -55,6 +57,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         findViewById(R.id.btnOpenCaptureReport).setOnClickListener(v -> startActivity(new Intent(this, CaptureReportActivity.class)));
         findViewById(R.id.btnShareDiagnostics).setOnClickListener(v -> shareDiagnostics());
         findViewById(R.id.btnProbeCapabilities).setOnClickListener(v -> probeCapabilities());
+        findViewById(R.id.btnExportDiagnosticBundle).setOnClickListener(v -> exportDiagnosticBundle());
         refresh();
     }
 
@@ -124,6 +127,65 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 }
             });
         });
+    }
+
+    private void exportDiagnosticBundle() {
+        Toast.makeText(this, "正在生成安全诊断包…", Toast.LENGTH_SHORT).show();
+        background.submit(() -> {
+            try {
+                java.io.File staging = new java.io.File(getCacheDir(), "diagnostic-bundle");
+                deleteRecursively(staging);
+                if (!staging.mkdirs()) throw new java.io.IOException("无法创建临时目录");
+                java.io.File summary = new java.io.File(staging, "summary.txt");
+                String text = "日志助手安全诊断包\n生成时间：" + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date()) +
+                        "\n\n" + deviceSummary.getText() + "\n\n" + channelSummary.getText() + "\n\n" + storageSummary.getText() +
+                        "\n\n" + latestSummary.getText() + "\n\n" + recentSummary.getText();
+                try (java.io.FileOutputStream output = new java.io.FileOutputStream(summary)) {
+                    output.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                java.io.File reports = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "diagnostics");
+                java.io.File[] capabilityReports = reports.listFiles((dir, name) -> name.startsWith("adb-capability-") && name.endsWith(".txt"));
+                if (capabilityReports != null) {
+                    java.io.File reportDir = new java.io.File(staging, "capability-reports");
+                    reportDir.mkdirs();
+                    for (java.io.File report : capabilityReports) copyFile(report, new java.io.File(reportDir, report.getName()));
+                }
+                java.io.File destination = new java.io.File(getCacheDir(), "shared/log-assistant-diagnostic-bundle.zip");
+                java.io.File shared = destination.getParentFile();
+                if (!shared.exists()) shared.mkdirs();
+                ArchiveUtils.zip(staging, destination);
+                Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", destination);
+                runOnUiThread(() -> {
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip")
+                            .putExtra(Intent.EXTRA_STREAM, uri)
+                            .putExtra(Intent.EXTRA_SUBJECT, "日志助手安全诊断包")
+                            .putExtra(Intent.EXTRA_TEXT, "该诊断包只包含能力探测报告和采集摘要，不自动包含原始日志正文。")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    send.setClipData(android.content.ClipData.newRawUri("日志助手安全诊断包", uri));
+                    Toast.makeText(this, "诊断包已生成：" + formatBytes(destination.length()), Toast.LENGTH_SHORT).show();
+                    startActivity(Intent.createChooser(send, "分享安全诊断包"));
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> Toast.makeText(this, "诊断包生成失败：" + error.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private static void deleteRecursively(java.io.File file) {
+        if (file == null || !file.exists()) return;
+        java.io.File[] children = file.listFiles();
+        if (children != null) for (java.io.File child : children) deleteRecursively(child);
+        file.delete();
+    }
+
+    /** Uses stream APIs available on the app's Android 6.0 minimum API. */
+    private static void copyFile(java.io.File source, java.io.File destination) throws java.io.IOException {
+        try (java.io.InputStream input = new java.io.FileInputStream(source);
+             java.io.OutputStream output = new java.io.FileOutputStream(destination)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+        }
     }
 
     private void probeCapabilities() {
