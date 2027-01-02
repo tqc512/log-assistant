@@ -99,10 +99,19 @@ public final class CaptureReportActivity extends AppCompatActivity {
         File[] children = directory.listFiles();
         if (children == null || children.length == 0) return result.append("没有可见文件").toString();
         java.util.Arrays.sort(children, java.util.Comparator.comparing(File::getName));
-        for (File child : children) {
-            if (child.isFile()) result.append("• ").append(child.getName()).append(" · ").append(formatBytes(child.length())).append('\n');
-        }
+        for (File child : children) appendManifestEntry(result, child, "");
         return result.toString();
+    }
+
+    private static void appendManifestEntry(StringBuilder result, File file, String prefix) {
+        if (file.isFile()) {
+            result.append("• ").append(prefix).append(file.getName()).append(" · ").append(formatBytes(file.length())).append('\n');
+            return;
+        }
+        File[] nested = file.listFiles();
+        if (nested == null) return;
+        java.util.Arrays.sort(nested, java.util.Comparator.comparing(File::getName));
+        for (File child : nested) appendManifestEntry(result, child, prefix + file.getName() + "/");
     }
 
     private static String formatBytes(long bytes) {
