@@ -167,6 +167,9 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         try {
             java.io.File directory = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "diagnostics");
             if (!directory.exists() && !directory.mkdirs()) return null;
+            java.io.File[] oldReports = directory.listFiles((dir, name) -> name.startsWith("adb-capability-") && name.endsWith(".txt"));
+            long cutoff = System.currentTimeMillis() - 30L * 24L * 60L * 60L * 1000L;
+            if (oldReports != null) for (java.io.File old : oldReports) if (old.lastModified() < cutoff) old.delete();
             String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(new java.util.Date());
             java.io.File file = new java.io.File(directory, "adb-capability-" + stamp + ".txt");
             try (java.io.FileOutputStream output = new java.io.FileOutputStream(file)) {
