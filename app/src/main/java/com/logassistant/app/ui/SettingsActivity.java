@@ -30,6 +30,7 @@ public final class SettingsActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
         findViewById(R.id.btnProjectRepository).setOnClickListener(v -> openUrl(PROJECT_URL));
         findViewById(R.id.btnLicense).setOnClickListener(v -> openUrl(LICENSE_URL));
+        findViewById(R.id.btnDiagnostics).setOnClickListener(v -> startActivity(new Intent(this, DiagnosticsActivity.class)));
         findViewById(R.id.btnKadb).setOnClickListener(v -> openUrl(KADB_URL));
         findViewById(R.id.btnKadbMdns).setOnClickListener(v -> openUrl(KADB_MDNS_URL));
         findViewById(R.id.btnShizuku).setOnClickListener(v -> openUrl(SHIZUKU_URL));

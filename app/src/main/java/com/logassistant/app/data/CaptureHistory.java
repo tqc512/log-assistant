@@ -25,6 +25,29 @@ public final class CaptureHistory {
         return result;
     }
 
+    public static long totalBytes(Context context) {
+        long total = 0L;
+        for (Entry entry : list(context)) total += entry.getBytes();
+        return total;
+    }
+
+    public static int deleteCompleted(Context context) {
+        int deleted = 0;
+        for (Entry entry : list(context)) {
+            if (!entry.isComplete()) continue;
+            if (deleteRecursively(entry.getDirectory())) deleted++;
+        }
+        return deleted;
+    }
+
+    private static boolean deleteRecursively(File file) {
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) deleteRecursively(child);
+        }
+        return file.delete();
+    }
+
     private static long bytes(File directory) {
         File[] files = directory.listFiles();
         long total = 0;

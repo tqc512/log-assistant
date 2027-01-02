@@ -1,0 +1,100 @@
+package com.logassistant.app.ui;
+
+import android.os.Build;
+import android.os.Bundle;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+
+import com.logassistant.app.R;
+import com.logassistant.app.data.CaptureHistory;
+import com.logassistant.app.data.RootCommandExecutor;
+import com.logassistant.app.data.ShizukuCommandExecutor;
+import com.logassistant.app.data.WirelessAdbCommandExecutor;
+
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Beginner-friendly capability and local capture-storage dashboard. */
+public final class DiagnosticsActivity extends AppCompatActivity {
+    private final ExecutorService background = Executors.newSingleThreadExecutor();
+    private TextView deviceSummary;
+    private TextView channelSummary;
+    private TextView storageSummary;
+    private TextView latestSummary;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setContentView(R.layout.activity_diagnostics);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        SystemBars.install(findViewById(R.id.diagnosticsRoot));
+        ((com.google.android.material.appbar.MaterialToolbar) findViewById(R.id.diagnosticsToolbar)).setNavigationOnClickListener(v -> finish());
+        deviceSummary = findViewById(R.id.txtDeviceSummary);
+        channelSummary = findViewById(R.id.txtChannelSummary);
+        storageSummary = findViewById(R.id.txtStorageSummary);
+        latestSummary = findViewById(R.id.txtLatestSummary);
+        findViewById(R.id.btnRefreshDiagnostics).setOnClickListener(v -> refresh());
+        findViewById(R.id.btnClearCompleted).setOnClickListener(v -> confirmClearCompleted());
+        refresh();
+    }
+
+    @Override protected void onDestroy() {
+        background.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void refresh() {
+        deviceSummary.setText("正在读取设备信息…");
+        channelSummary.setText("正在检查授权通道…");
+        storageSummary.setText("正在统计采集目录…");
+        latestSummary.setText("正在读取最新采集…");
+        background.submit(() -> {
+            List<CaptureHistory.Entry> entries = CaptureHistory.list(this);
+            long bytes = CaptureHistory.totalBytes(this);
+            boolean root = new RootCommandExecutor().hasRoot();
+            boolean shizuku = ShizukuCommandExecutor.isReady();
+            boolean wireless = WirelessAdbCommandExecutor.isConfigured(this);
+            runOnUiThread(() -> {
+                if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+                deviceSummary.setText("Android " + Build.VERSION.RELEASE + " · API " + Build.VERSION.SDK_INT +
+                        "\n应用最低支持 API 23，当前构建目标 API 35。采集能力会按系统版本和厂商策略自动降级。");
+                channelSummary.setText("无线 ADB：" + (wireless ? "已配置" : "未配置") +
+                        "\nShizuku：" + (shizuku ? "已授权" : "未授权") +
+                        "\nRoot：" + (root ? "已获得 su" : "未获得 su"));
+                storageSummary.setText("共 " + entries.size() + " 次采集 · 占用 " + formatBytes(bytes) +
+                        "\n清理操作只会删除带有 COMPLETE.txt 的完整目录。");
+                if (entries.isEmpty()) latestSummary.setText("还没有采集记录");
+                else {
+                    CaptureHistory.Entry latest = entries.get(0);
+                    latestSummary.setText("最新目录：" + latest.getDirectory().getName() +
+                            "\n状态：" + (latest.isComplete() ? "已完成" : "进行中或未完成") +
+                            " · 大小 " + formatBytes(latest.getBytes()));
+                }
+            });
+        });
+    }
+
+    private void confirmClearCompleted() {
+        new AlertDialog.Builder(this)
+                .setTitle("清理已完成采集")
+                .setMessage("会删除带有 COMPLETE.txt 的完整采集目录。进行中或未完成的目录会保留。此操作无法撤销。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清理", (dialog, which) -> background.submit(() -> {
+                    int count = CaptureHistory.deleteCompleted(this);
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "已清理 " + count + " 个目录", Toast.LENGTH_SHORT).show();
+                        refresh();
+                    });
+                })).show();
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0);
+        return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+}
