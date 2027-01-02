@@ -35,6 +35,7 @@ public final class CapabilityProbe {
         try {
             CommandResult result = executor.execute(command, 5000);
             report.append("[ ").append(result.isSuccess() ? "OK" : "FAIL").append(" ] ").append(label).append(" exit=").append(result.getExitCode()).append('\n');
+            if (result.getExitCode() == 124) report.append("提示：该命令超过 5 秒未完成，已按超时处理。\n");
             String output = result.getStdout().trim();
             if (!output.isEmpty()) {
                 int limit = Math.min(output.length(), 4000);
