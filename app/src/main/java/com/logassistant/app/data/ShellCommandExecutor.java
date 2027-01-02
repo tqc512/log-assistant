@@ -9,7 +9,6 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.TimeUnit;
 
 /** Executes through the local Android shell. It is the fallback transport for ADB mode. */
 public class ShellCommandExecutor implements CommandExecutor {
@@ -24,9 +23,9 @@ public class ShellCommandExecutor implements CommandExecutor {
         StringBuilder stderr = new StringBuilder();
         Thread out = drain(process.getInputStream(), stdout);
         Thread err = drain(process.getErrorStream(), stderr);
-        boolean finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS);
+        boolean finished = waitForProcess(process, timeoutMs);
         if (!finished) {
-            process.destroyForcibly();
+            process.destroy();
             out.join(500);
             err.join(500);
             return new CommandResult(124, stdout.toString(), "命令超时\n" + stderr, System.currentTimeMillis() - start);
@@ -49,7 +48,7 @@ public class ShellCommandExecutor implements CommandExecutor {
             }
         } finally {
             process.destroy();
-            process.waitFor(2, TimeUnit.SECONDS);
+            waitForProcess(process, 2000L);
             stderr.join(500);
         }
     }
@@ -71,6 +70,19 @@ public class ShellCommandExecutor implements CommandExecutor {
         }, "log-assistant-drain");
         thread.start();
         return thread;
+    }
+
+    private static boolean waitForProcess(Process process, long timeoutMs) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + Math.max(0L, timeoutMs);
+        while (true) {
+            try {
+                process.exitValue();
+                return true;
+            } catch (IllegalThreadStateException ignored) {
+                if (System.currentTimeMillis() >= deadline) return false;
+                Thread.sleep(Math.min(50L, Math.max(1L, deadline - System.currentTimeMillis())));
+            }
+        }
     }
 
     @Override public boolean isAvailable() { return true; }

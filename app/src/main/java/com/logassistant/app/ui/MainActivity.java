@@ -529,7 +529,11 @@ public final class MainActivity extends AppCompatActivity {
         File root = new File(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "captures");
         File[] directories = root.listFiles(File::isDirectory);
         if (directories == null || directories.length == 0) return null;
-        Arrays.sort(directories, Comparator.comparingLong(File::lastModified).reversed());
+        Arrays.sort(directories, new Comparator<File>() {
+            @Override public int compare(File left, File right) {
+                return Long.compare(right.lastModified(), left.lastModified());
+            }
+        });
         return directories[0];
     }
 
@@ -548,8 +552,7 @@ public final class MainActivity extends AppCompatActivity {
         super.onStart();
         IntentFilter filter = new IntentFilter(LogCaptureService.ACTION_STATUS);
         filter.addAction(WirelessAdbPairingService.ACTION_STATUS_CHANGED);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(statusReceiver, filter, RECEIVER_NOT_EXPORTED);
-        else registerReceiver(statusReceiver, filter);
+        ContextCompat.registerReceiver(this, statusReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         if (!rootMode && WirelessAdbCommandExecutor.isConfigured(this)) {
             connection.setText("● 无线 ADB 已连接，采集会直接使用 adbd shell");
             connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));

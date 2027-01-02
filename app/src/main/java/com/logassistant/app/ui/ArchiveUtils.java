@@ -25,7 +25,11 @@ public final class ArchiveUtils {
         if (file.isDirectory()) {
             File[] children = file.listFiles();
             if (children != null) {
-                Arrays.sort(children, Comparator.comparing(File::getName));
+                Arrays.sort(children, new Comparator<File>() {
+                    @Override public int compare(File left, File right) {
+                        return left.getName().compareTo(right.getName());
+                    }
+                });
                 for (File child : children) add(root, child, zip);
             }
             return;

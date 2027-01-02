@@ -98,7 +98,9 @@ public final class CaptureReportActivity extends AppCompatActivity {
         result.append("日志助手采集清单\n目录：").append(directory.getName()).append('\n');
         File[] children = directory.listFiles();
         if (children == null || children.length == 0) return result.append("没有可见文件").toString();
-        java.util.Arrays.sort(children, java.util.Comparator.comparing(File::getName));
+        java.util.Arrays.sort(children, new java.util.Comparator<File>() {
+            @Override public int compare(File left, File right) { return left.getName().compareTo(right.getName()); }
+        });
         for (File child : children) appendManifestEntry(result, child, "");
         return result.toString();
     }
@@ -110,7 +112,9 @@ public final class CaptureReportActivity extends AppCompatActivity {
         }
         File[] nested = file.listFiles();
         if (nested == null) return;
-        java.util.Arrays.sort(nested, java.util.Comparator.comparing(File::getName));
+        java.util.Arrays.sort(nested, new java.util.Comparator<File>() {
+            @Override public int compare(File left, File right) { return left.getName().compareTo(right.getName()); }
+        });
         for (File child : nested) appendManifestEntry(result, child, prefix + file.getName() + "/");
     }
 

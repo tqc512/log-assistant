@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import com.logassistant.app.domain.AppInfo;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -25,7 +26,12 @@ public final class AppRepository {
             String label = String.valueOf(pm.getApplicationLabel(info));
             result.add(new AppInfo(label, info.packageName, info.uid, system));
         }
-        result.sort(Comparator.comparing(AppInfo::getLabel, String.CASE_INSENSITIVE_ORDER));
+        Collections.sort(result, new Comparator<AppInfo>() {
+            @Override public int compare(AppInfo left, AppInfo right) {
+                int byLabel = left.getLabel().compareToIgnoreCase(right.getLabel());
+                return byLabel != 0 ? byLabel : left.getPackageName().compareTo(right.getPackageName());
+            }
+        });
         return result;
     }
 }

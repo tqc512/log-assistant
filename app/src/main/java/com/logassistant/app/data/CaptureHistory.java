@@ -19,7 +19,11 @@ public final class CaptureHistory {
         File root = new File(documents, "captures");
         File[] directories = root.listFiles(File::isDirectory);
         if (directories == null || directories.length == 0) return new ArrayList<>();
-        Arrays.sort(directories, Comparator.comparingLong(File::lastModified).reversed());
+        Arrays.sort(directories, new Comparator<File>() {
+            @Override public int compare(File left, File right) {
+                return Long.compare(right.lastModified(), left.lastModified());
+            }
+        });
         List<Entry> result = new ArrayList<>();
         for (File directory : directories) result.add(new Entry(directory, bytes(directory), new File(directory, "COMPLETE.txt").isFile()));
         return result;

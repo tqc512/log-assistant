@@ -128,7 +128,7 @@ public final class LogCaptureService extends Service {
         if (root && !((RootCommandExecutor) executor).hasRoot()) {
             sendStatus("Root 授权失败，请在 Magisk 或超级用户管理器中允许本应用", "", 0);
             running.set(false);
-            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopForegroundCompat();
             stopSelf();
             return;
         }
@@ -164,7 +164,7 @@ public final class LogCaptureService extends Service {
             sendStatus("采集失败：" + error.getMessage(), currentDirectory == null ? "" : currentDirectory.getAbsolutePath(), 0);
         } finally {
             running.set(false);
-            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopForegroundCompat();
             stopSelf();
         }
     }
@@ -172,8 +172,13 @@ public final class LogCaptureService extends Service {
     private void stopCapture() {
         running.set(false);
         sendStatus("正在停止…", currentDirectory == null ? "" : currentDirectory.getAbsolutePath(), currentDirectory == null ? 0 : directoryBytes(currentDirectory));
-        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopForegroundCompat();
         stopSelf();
+    }
+
+    private void stopForegroundCompat() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE);
+        else stopForeground(true);
     }
 
     private File createCaptureDirectory(String preset) throws IOException {

@@ -140,7 +140,7 @@ class WirelessAdbPairingService : Service() {
                         sendBroadcast(Intent(ACTION_STATUS_CHANGED).setPackage(packageName))
                         publishSuccess(message)
                         stopDiscoveryOnly()
-                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopForegroundCompat()
                         stopSelf()
                     } else {
                         notifyCodeInputFromPending(message)
@@ -174,7 +174,7 @@ class WirelessAdbPairingService : Service() {
             .remove(KEY_CONNECT_HOST)
             .remove(KEY_CONNECT_PORT)
             .apply()
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopForegroundCompat()
         stopSelf()
     }
 
@@ -182,6 +182,11 @@ class WirelessAdbPairingService : Service() {
         mdns?.close()
         mdns = null
         lastEndpointKey = null
+    }
+
+    private fun stopForegroundCompat() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
+        else stopForeground(true)
     }
 
     private fun createNotificationChannel() {
@@ -195,7 +200,7 @@ class WirelessAdbPairingService : Service() {
             ).apply {
                 setSound(null, null)
                 setShowBadge(false)
-                setAllowBubbles(false)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setAllowBubbles(false)
             }
         )
     }
