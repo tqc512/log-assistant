@@ -1,6 +1,9 @@
 package com.logassistant.app.ui;
 
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -34,6 +37,7 @@ public final class CaptureReportActivity extends AppCompatActivity {
         summary = findViewById(R.id.txtCaptureReportSummary);
         files = findViewById(R.id.txtCaptureReportFiles);
         findViewById(R.id.btnShareCaptureManifest).setOnClickListener(v -> shareManifest());
+        findViewById(R.id.btnCopyCapturePath).setOnClickListener(v -> copyPath());
         loadLatest();
     }
 
@@ -71,6 +75,16 @@ public final class CaptureReportActivity extends AppCompatActivity {
         intent.putExtra(Intent.EXTRA_SUBJECT, "日志助手采集清单 " + latest.getDirectory().getName());
         intent.putExtra(Intent.EXTRA_TEXT, manifestText(latest.getDirectory()));
         startActivity(Intent.createChooser(intent, "分享采集清单"));
+    }
+
+    private void copyPath() {
+        if (latest == null) {
+            Toast.makeText(this, "还没有可复制的采集目录", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("日志助手采集目录", latest.getDirectory().getAbsolutePath()));
+        Toast.makeText(this, "采集目录路径已复制", Toast.LENGTH_SHORT).show();
     }
 
     private static String manifestText(File directory) {
