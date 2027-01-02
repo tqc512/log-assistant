@@ -89,6 +89,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 storageSummary.setText("共 " + entries.size() + " 次采集 · 占用 " + formatBytes(bytes) +
                         "\n已完成 " + completeCount + " 次 · 未完成 " + (entries.size() - completeCount) + " 次" +
                         "\n应用可用空间：" + formatBytes(freeBytes) +
+                        (freeBytes < 100L * 1024L * 1024L ? "\n建议：先清理已完成采集" : "") +
                         "\n本次扫描：" + refreshedAt +
                         "\n清理操作只会删除带有 COMPLETE.txt 的完整目录。");
                 if (entries.isEmpty()) latestSummary.setText("还没有采集记录");
