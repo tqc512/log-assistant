@@ -70,7 +70,8 @@ public final class MainActivity extends AppCompatActivity {
     private MaterialButton appScopeButton;
     private Spinner presetSpinner;
     private Spinner captureModeSpinner;
-    private Spinner futureDurationSpinner;
+    private CompactRangeSlider futureDurationSeekBar;
+    private TextView futureDurationLabel;
     private CompactRangeSlider pastRangeSeekBar;
     private TextView pastRangeLabel;
     private MaterialButton captureButton;
@@ -143,7 +144,8 @@ public final class MainActivity extends AppCompatActivity {
         captureModeSpinner = root.findViewById(R.id.captureModeSpinner);
         pastRangeSeekBar = root.findViewById(R.id.pastRangeSeekBar);
         pastRangeLabel = root.findViewById(R.id.pastRangeLabel);
-        futureDurationSpinner = root.findViewById(R.id.futureDurationSpinner);
+        futureDurationSeekBar = root.findViewById(R.id.futureDurationSeekBar);
+        futureDurationLabel = root.findViewById(R.id.futureDurationLabel);
         captureButton = root.findViewById(R.id.btnCapture);
         connection = root.findViewById(R.id.txtConnection);
         status = root.findViewById(R.id.txtStatus);
@@ -204,18 +206,24 @@ public final class MainActivity extends AppCompatActivity {
         pastRangeSeekBar.setOnRangeChangeListener((progress, fromUser) -> updatePastRange(progress));
         pastRangeSeekBar.setOnLongClickListener(v -> { showPastHoursDialog(); return true; });
         pastRangeLabel.setOnLongClickListener(v -> { showPastHoursDialog(); return true; });
-        futureDurationSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("持续 30 分钟", "持续 1 小时", "持续 2 小时", "持续 6 小时", "持续到手动停止（最长 24 小时）", "自定义时长")));
-        futureDurationSpinner.setSelection(Math.min(initialProfile.futureDurationPosition, 5));
-        futureDurationSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                if (position == 5 && !durationDialogShowing) {
-                    durationDialogShowing = true;
-                    showCustomDurationDialog(() -> durationDialogShowing = false);
-                }
-                saveProfile();
+        futureDurationSeekBar.setMax(7);
+        futureDurationSeekBar.setOnRangeChangeListener((progress, fromUser) -> updateFutureDuration(progress));
+        futureDurationSeekBar.setOnLongClickListener(v -> {
+            if (!durationDialogShowing) {
+                durationDialogShowing = true;
+                showCustomDurationDialog(() -> durationDialogShowing = false);
             }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+            return true;
         });
+        futureDurationLabel.setOnLongClickListener(v -> {
+            if (!durationDialogShowing) {
+                durationDialogShowing = true;
+                showCustomDurationDialog(() -> durationDialogShowing = false);
+            }
+            return true;
+        });
+        futureDurationSeekBar.setProgress(Math.min(initialProfile.futureDurationPosition, 7));
+        updateFutureDuration(futureDurationSeekBar.getProgress());
         List<String> labels = new ArrayList<>();
         for (LogPreset preset : LogPreset.values()) labels.add(preset.getTitle() + "  ·  " + preset.getDescription());
         presetSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
@@ -241,6 +249,22 @@ public final class MainActivity extends AppCompatActivity {
         pastInfinite = false;
         pastHours = Math.max(1, progress);
         pastRangeLabel.setText(pastHours + " 小时");
+        saveProfile();
+    }
+
+    private void updateFutureDuration(int progress) {
+        String label;
+        switch (progress) {
+            case 1: label = "持续 1 小时"; break;
+            case 2: label = "持续 2 小时"; break;
+            case 3: label = "持续 6 小时"; break;
+            case 4: label = "持续 24 小时"; break;
+            case 5: label = "持续 4 小时"; break;
+            case 6: label = "持续 12 小时"; break;
+            case 7: label = "自定义 · " + customFutureMinutes + " 分钟"; break;
+            default: label = "持续 30 分钟"; break;
+        }
+        futureDurationLabel.setText(label);
         saveProfile();
     }
 
@@ -362,12 +386,14 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private int futureDurationMinutes() {
-        switch (futureDurationSpinner.getSelectedItemPosition()) {
+        switch (futureDurationSeekBar.getProgress()) {
             case 1: return 60;
             case 2: return 120;
             case 3: return 360;
             case 4: return 1440;
-            case 5: return customFutureMinutes;
+            case 5: return 240;
+            case 6: return 720;
+            case 7: return customFutureMinutes;
             default: return 30;
         }
     }
@@ -394,12 +420,12 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void saveProfile() {
-        if (savedProfile == null || presetSpinner == null || futureDurationSpinner == null) return;
+        if (savedProfile == null || presetSpinner == null || futureDurationSeekBar == null) return;
         int mode = uiMode == CaptureMode.HISTORY ? 0 : uiMode == CaptureMode.CONTINUOUS ? 1 : 2;
         savedProfile = new CaptureProfileStore.Profile(
                 mode,
                 Math.max(0, presetSpinner.getSelectedItemPosition()),
-                Math.max(0, futureDurationSpinner.getSelectedItemPosition()),
+                Math.max(0, futureDurationSeekBar.getProgress()),
                 customFutureMinutes,
                 pastHours,
                 pastInfinite,
@@ -426,7 +452,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void scheduleCapture() {
-        if (futureDurationSpinner.getSelectedItemPosition() == 5) {
+        if (futureDurationSeekBar.getProgress() == 7) {
             showCustomDurationDialog(() -> scheduleCaptureAt(futureDurationMinutes()));
             return;
         }
@@ -459,6 +485,8 @@ public final class MainActivity extends AppCompatActivity {
         input.setText(String.valueOf(customFutureMinutes));
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("自定义持续时间").setMessage("请输入采集分钟数，最多 1440 分钟（24 小时）。").setView(input).setNegativeButton("取消", null).setPositiveButton("保存", (dialogInterface, which) -> {
             try { customFutureMinutes = Math.max(1, Math.min(1440, Integer.parseInt(input.getText().toString().trim()))); } catch (NumberFormatException ignored) { customFutureMinutes = 30; }
+            futureDurationSeekBar.setProgress(7);
+            updateFutureDuration(7);
             if (after != null) after.run();
         }).create();
         dialog.setOnDismissListener(ignored -> durationDialogShowing = false);

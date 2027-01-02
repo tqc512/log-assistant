@@ -1,5 +1,7 @@
 package com.logassistant.app.ui;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -9,29 +11,26 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PointF;
 import android.util.AttributeSet;
-import android.view.animation.LinearInterpolator;
+import android.view.animation.DecelerateInterpolator;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatImageButton;
 
 import com.logassistant.app.R;
 
-/**
- * A small Material 3 Expressive settings control inspired by Android's
- * animated startup shapes. The soft polygon rotates while morphing through
- * several restrained rounded forms behind the settings glyph.
- */
+/** Discrete Material expressive settings button. It advances one polygon after each click. */
 public final class DynamicSettingsButton extends AppCompatImageButton {
     private static final int POINTS = 24;
     private final Paint shapePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final ValueAnimator animator;
     private final float density;
-    private float progress;
+    private ValueAnimator transition;
+    private int fromShape;
+    private int toShape;
+    private float transitionProgress = 1f;
+    private float rotation;
 
-    public DynamicSettingsButton(Context context) {
-        this(context, null);
-    }
+    public DynamicSettingsButton(Context context) { this(context, null); }
 
     public DynamicSettingsButton(Context context, @Nullable AttributeSet attrs) {
         this(context, attrs, androidx.appcompat.R.attr.imageButtonStyle);
@@ -42,60 +41,68 @@ public final class DynamicSettingsButton extends AppCompatImageButton {
         density = getResources().getDisplayMetrics().density;
         setBackgroundColor(Color.TRANSPARENT);
         setScaleType(ScaleType.CENTER_INSIDE);
-        setPadding(dp(5), dp(5), dp(5), dp(5));
+        setPadding(dp(8), dp(8), dp(8), dp(8));
         setContentDescription(getContentDescription() == null ? "设置" : getContentDescription());
         setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.brand_primary, getContext().getTheme())));
         shapePaint.setColor(getResources().getColor(R.color.brand_primary_container, getContext().getTheme()));
         shapePaint.setStyle(Paint.Style.FILL);
         outlinePaint.setColor(getResources().getColor(R.color.brand_primary, getContext().getTheme()));
         outlinePaint.setStyle(Paint.Style.STROKE);
-        outlinePaint.setStrokeWidth(dp(2));
-        outlinePaint.setAlpha(190);
-        animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(2600L);
-        animator.setRepeatCount(ValueAnimator.INFINITE);
-        animator.setInterpolator(new LinearInterpolator());
-        animator.addUpdateListener(valueAnimator -> {
-            progress = (float) valueAnimator.getAnimatedValue();
-            invalidate();
-        });
-    }
-
-    @Override protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        if (!animator.isStarted()) animator.start();
-    }
-
-    @Override protected void onDetachedFromWindow() {
-        animator.cancel();
-        super.onDetachedFromWindow();
+        outlinePaint.setStrokeWidth(dp(1.5f));
+        outlinePaint.setAlpha(150);
+        setSoundEffectsEnabled(true);
     }
 
     @Override public boolean performClick() {
-        // Keep the current animation phase. Resetting to zero made every tap
-        // flash back to the circle before the next polygon appeared.
-        if (!animator.isStarted()) animator.start();
-        invalidate();
+        advanceShape();
         return super.performClick();
+    }
+
+    private void advanceShape() {
+        if (transition != null) transition.cancel();
+        fromShape = toShape;
+        toShape = (toShape + 1) % 4;
+        transitionProgress = 0f;
+        rotation = 0f;
+        transition = ValueAnimator.ofFloat(0f, 1f);
+        transition.setDuration(360L);
+        transition.setInterpolator(new DecelerateInterpolator(1.6f));
+        transition.addUpdateListener(valueAnimator -> {
+            transitionProgress = (float) valueAnimator.getAnimatedValue();
+            rotation = transitionProgress * 360f;
+            invalidate();
+        });
+        transition.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                transitionProgress = 1f;
+                rotation = 0f;
+                invalidate();
+            }
+        });
+        transition.start();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (transition != null) transition.cancel();
+        super.onDetachedFromWindow();
     }
 
     @Override protected void onDraw(Canvas canvas) {
         float centerX = getWidth() / 2f;
         float centerY = getHeight() / 2f;
-        float radius = Math.min(getWidth(), getHeight()) * 0.45f;
-        drawMorphingShape(canvas, centerX, centerY, radius, progress);
+        float radius = Math.min(getWidth(), getHeight()) * 0.36f;
         canvas.save();
-        canvas.rotate(progress * 360f, centerX, centerY);
+        canvas.rotate(rotation, centerX, centerY);
+        drawMorphingShape(canvas, centerX, centerY, radius, fromShape, toShape, transitionProgress);
         super.onDraw(canvas);
         canvas.restore();
     }
 
-    private void drawMorphingShape(Canvas canvas, float centerX, float centerY, float radius, float value) {
-        float phase = value * 4f;
-        int first = ((int) Math.floor(phase)) % 4;
-        int second = (first + 1) % 4;
-        float local = phase - (float) Math.floor(phase);
-        float eased = local * local * (3f - 2f * local);
+    private void drawMorphingShape(Canvas canvas, float centerX, float centerY, float radius,
+                                   int first, int second, float progress) {
+        // The shape changes once during the turn, then stays still. This gives
+        // the discrete step seen in the Android expressive startup animation.
+        float eased = progress < 0.58f ? 0f : 1f;
         PointF[] vertices = new PointF[POINTS];
         for (int index = 0; index < POINTS; index++) {
             double angle = -Math.PI / 2d + index * Math.PI * 2d / POINTS;
@@ -107,7 +114,6 @@ public final class DynamicSettingsButton extends AppCompatImageButton {
                     centerY + (float) Math.sin(angle) * currentRadius
             );
         }
-
         Path path = new Path();
         PointF start = midpoint(vertices[POINTS - 1], vertices[0]);
         path.moveTo(start.x, start.y);
@@ -124,14 +130,10 @@ public final class DynamicSettingsButton extends AppCompatImageButton {
 
     private float radiusFactor(int shape, double angle) {
         switch (shape) {
-            case 1:
-                return 0.84f + 0.20f * (float) Math.cos(angle * 6d);
-            case 2:
-                return 0.86f + 0.18f * (float) Math.cos(angle * 8d);
-            case 3:
-                return 0.92f + 0.16f * (float) Math.cos(angle * 10d);
-            default:
-                return 1f;
+            case 1: return 0.86f + 0.16f * (float) Math.cos(angle * 6d);
+            case 2: return 0.88f + 0.14f * (float) Math.cos(angle * 5d);
+            case 3: return 0.91f + 0.11f * (float) Math.cos(angle * 8d);
+            default: return 1f;
         }
     }
 
@@ -139,7 +141,5 @@ public final class DynamicSettingsButton extends AppCompatImageButton {
         return new PointF((first.x + second.x) / 2f, (first.y + second.y) / 2f);
     }
 
-    private int dp(int value) {
-        return Math.round(value * density);
-    }
+    private int dp(float value) { return Math.round(value * density); }
 }

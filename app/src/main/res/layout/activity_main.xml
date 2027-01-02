@@ -26,9 +26,9 @@
                     <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Large" app:cardElevation="0dp" app:strokeColor="@color/brand_surface_variant" app:strokeWidth="1dp">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="过去：找已经发生的问题" android:textSize="17sp" android:textStyle="bold" />
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="拖动选择过去的日志范围，最右端代表全部保留日志。" android:textColor="?android:textColorSecondary" android:textSize="12sp" />
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="拖动选择范围，长按可以输入精确小时数。" android:textColor="?android:textColorSecondary" android:textSize="12sp" />
                             <TextView android:id="@+id/pastRangeLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="最近 1 小时" android:textColor="@color/brand_primary" android:textSize="15sp" android:textStyle="bold" />
-                            <com.logassistant.app.ui.CompactRangeSlider android:id="@+id/pastRangeSeekBar" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="2dp" android:contentDescription="过去日志时间范围，可拖动，长按输入小时数" />
+                            <com.logassistant.app.ui.CompactRangeSlider android:id="@+id/pastRangeSeekBar" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="2dp" android:contentDescription="过去日志时间范围，可拖动，长按输入小时数" app:trackHeight="4dp" app:thumbWidth="20dp" app:thumbHeight="20dp" app:haloRadius="24dp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
@@ -37,8 +37,9 @@
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="未来：持续观察接下来发生什么" android:textSize="17sp" android:textStyle="bold" />
                             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="适合复现闪退、卡顿、断网和耗电。点击开始采集后会在后台持续写入，并有大小保护。" android:textColor="?android:textColorSecondary" android:textSize="12sp" />
-                            <Spinner android:id="@+id/futureDurationSpinner" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:backgroundTint="@color/brand_primary" />
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="默认每 8 秒记录一次变化。定时按钮可以让采集在未来某个时间自动开始。" android:textColor="?android:textColorSecondary" android:textSize="12sp" />
+                            <TextView android:id="@+id/futureDurationLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="持续 30 分钟" android:textColor="@color/brand_primary" android:textSize="15sp" android:textStyle="bold" />
+                            <com.logassistant.app.ui.CompactRangeSlider android:id="@+id/futureDurationSeekBar" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="2dp" android:contentDescription="未来持续采集时长，可拖动，长按输入自定义分钟数" app:trackHeight="4dp" app:thumbWidth="20dp" app:thumbHeight="20dp" app:haloRadius="24dp" />
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="滑块按常用时长分档，长按可以直接输入分钟数。定时按钮可以让采集在未来某个时间自动开始。" android:textColor="?android:textColorSecondary" android:textSize="12sp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
