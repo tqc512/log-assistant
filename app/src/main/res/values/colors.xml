@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand_primary">#2457D6</color>
+    <color name="brand_primary_container">#DCE2FF</color>
     <color name="brand_primary_dark">#123C9B</color>
     <color name="brand_secondary">#006B5B</color>
     <color name="brand_surface">#F7F9FF</color>

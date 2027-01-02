@@ -7,7 +7,7 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="日志助手" android:textColor="@android:color/black" android:textSize="28sp" android:textStyle="bold" />
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="简单选择，清楚知道日志从哪里来" android:textColor="#5F6368" android:textSize="14sp" />
                 </LinearLayout>
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnSettings" style="@style/Widget.LogAssistant.Button.Icon" android:layout_width="52dp" android:layout_height="52dp" android:contentDescription="设置" app:icon="@drawable/ic_settings" app:iconTint="@color/brand_primary" />
+                <com.logassistant.app.ui.DynamicSettingsButton android:id="@+id/btnSettings" android:layout_width="52dp" android:layout_height="52dp" android:background="@android:color/transparent" android:contentDescription="设置" android:padding="8dp" android:src="@drawable/ic_settings" />
             </LinearLayout>
             <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Large" app:cardElevation="0dp" app:strokeColor="@color/brand_surface_variant" app:strokeWidth="1dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp">

@@ -101,9 +101,9 @@ fun LogAssistantMaterialHost(
     var activeIndex by remember { mutableIntStateOf(selectedIndex.coerceIn(0, 2)) }
     val modes = remember {
         listOf(
-            MaterialMode("过去", Icons.Default.History, MaterialShapes.Cookie6Sided, MaterialShapes.Sunny, 56.dp, 48.dp),
-            MaterialMode("未来", Icons.Default.Schedule, MaterialShapes.Flower, MaterialShapes.SoftBurst, 60.dp, 52.dp),
-            MaterialMode("现在", Icons.Default.Bolt, MaterialShapes.Pill, MaterialShapes.Bun, 76.dp, 44.dp)
+            MaterialMode("过去", Icons.Default.History, MaterialShapes.Cookie6Sided, MaterialShapes.Circle, 56.dp, 48.dp),
+            MaterialMode("未来", Icons.Default.Schedule, MaterialShapes.Pentagon, MaterialShapes.Circle, 56.dp, 48.dp),
+            MaterialMode("现在", Icons.Default.Bolt, MaterialShapes.Oval, MaterialShapes.Circle, 56.dp, 48.dp)
         )
     }
 

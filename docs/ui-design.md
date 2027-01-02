@@ -1,6 +1,6 @@
 # Material 3 界面设计说明
 
-日志助手的主界面采用 Google Material 3 Expressive。底部使用 Jetpack Compose Material 3 `NavigationBar` 容器，三个导航项分别对应“过去 / 未来 / 现在”。选中项使用 Material 3 官方 `MaterialShapes`，过去使用 Cookie 六边形变形成 Sunny，未来使用 Flower 花瓣形变形成 SoftBurst，现在使用 Pill 胶囊形变形成 Bun。点击时使用系统点击音效、触感反馈、图标旋转和选中指示器 Morph 动画。图标、文字和颜色来自统一的 `lightColorScheme`。
+日志助手的主界面采用 Google Material 3 Expressive。底部使用 Jetpack Compose Material 3 `NavigationBar` 容器，三个导航项分别对应“过去 / 未来 / 现在”。选中项使用 Material 3 官方 `MaterialShapes`，过去从 Cookie 六边形、未来从 Pentagon 五边形、现在从 Oval 椭圆形过渡到统一的 Circle 圆形指示器。点击时使用系统点击音效、触感反馈、图标旋转和选中指示器 Morph 动画。右上角设置按钮循环播放圆形、六边形、八边形和柔和多边形，图标随形状旋转。图标、文字和颜色来自统一的 `lightColorScheme`。
 
 页面主体继续由现有的 `SpringScrollView` 承载。Compose `Scaffold` 负责 Material 3 底部导航和系统导航栏安全区，AndroidView 承载既有采集表单。这样可以保留已经验证过的日志采集业务，同时逐步把表单组件迁移到 Material 3 视觉规范。
 
