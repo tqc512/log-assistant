@@ -13,7 +13,6 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 import android.net.Uri;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.logassistant.app.R;
 import com.logassistant.app.data.ThemePreference;
@@ -22,7 +21,7 @@ import com.logassistant.app.data.WirelessAdbCommandExecutor;
 import androidx.core.view.WindowCompat;
 import rikka.shizuku.Shizuku;
 
-public final class OnboardingActivity extends AppCompatActivity {
+public final class OnboardingActivity extends PredictiveBackActivity {
     private static final String PREFS = "log_assistant";
     private static final String KEY_DONE = "onboarding_done";
     private static final int REQUEST_NOTIFICATION = 100;

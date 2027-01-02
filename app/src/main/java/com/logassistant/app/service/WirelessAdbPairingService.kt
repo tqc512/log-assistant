@@ -35,6 +35,7 @@ class WirelessAdbPairingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var mdns: KadbMdnsAndroid? = null
     private var lastEndpointKey: String? = null
+    private var pendingPairingCode: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -65,6 +66,10 @@ class WirelessAdbPairingService : Service() {
 
         val discovery = KadbMdnsAndroid(applicationContext)
         mdns = discovery
+        // Show the RemoteInput action immediately. mDNS can take several
+        // seconds on an emulator or a busy Wi-Fi network, but the user already
+        // has the six-digit code in front of them.
+        notifyCodeInputFromPending()
         discovery.start()
         scope.launch {
             try {
@@ -95,10 +100,25 @@ class WirelessAdbPairingService : Service() {
             NOTIFICATION_ID,
             codeInputNotification(pair, connect)
         )
+        val code = pendingPairingCode
+        if (!code.isNullOrBlank()) {
+            pendingPairingCode = null
+            pairWithEndpoint(pair.host, pair.port, connect.host, connect.port, code)
+        }
     }
 
     private fun receivePairingCode(intent: Intent) {
-        val code = RemoteInput.getResultsFromIntent(intent)
+        val results = RemoteInput.getResultsFromIntent(intent)
+        val endpoint = results
+            ?.getCharSequence(REMOTE_INPUT_ENDPOINT_KEY)
+            ?.toString()
+            ?.trim()
+            .orEmpty()
+        if (endpoint.isNotBlank()) {
+            receiveEndpoint(endpoint)
+            return
+        }
+        val code = results
             ?.getCharSequence(REMOTE_INPUT_KEY)
             ?.toString()
             ?.trim()
@@ -114,10 +134,43 @@ class WirelessAdbPairingService : Service() {
         val connectHost = prefs.getString(KEY_CONNECT_HOST, host).orEmpty()
         val connectPort = prefs.getInt(KEY_CONNECT_PORT, 0)
         if (host.isBlank() || pairingPort <= 0 || connectPort <= 0) {
-            publishFailure("没有找到无线调试端点，请重新开始监听")
+            pendingPairingCode = code
+            notifyCodeInputFromPending("已收到配对码，正在等待无线调试端点…")
             return
         }
 
+        pairWithEndpoint(host, pairingPort, connectHost, connectPort, code)
+    }
+
+    private fun receiveEndpoint(value: String) {
+        val match = Regex("^([^:]+):(\\d+):(\\d+)$").matchEntire(value)
+        if (match == null) {
+            notifyCodeInputFromPending("端点格式应为 IP:配对端口:连接端口")
+            return
+        }
+        val host = match.groupValues[1].trim()
+        val pairingPort = match.groupValues[2].toIntOrNull() ?: 0
+        val connectPort = match.groupValues[3].toIntOrNull() ?: 0
+        if (host.isBlank() || pairingPort !in 1..65535 || connectPort !in 1..65535) {
+            notifyCodeInputFromPending("端口范围应为 1 到 65535")
+            return
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putString(KEY_PAIR_HOST, host)
+            .putInt(KEY_PAIR_PORT, pairingPort)
+            .putString(KEY_CONNECT_HOST, host)
+            .putInt(KEY_CONNECT_PORT, connectPort)
+            .apply()
+        val code = pendingPairingCode
+        if (!code.isNullOrBlank()) {
+            pendingPairingCode = null
+            pairWithEndpoint(host, pairingPort, host, connectPort, code)
+        } else {
+            notifyCodeInputFromPending("端点已保存，请继续输入 6 位配对码")
+        }
+    }
+
+    private fun pairWithEndpoint(host: String, pairingPort: Int, connectHost: String, connectPort: Int, code: String) {
         getSystemService(NotificationManager::class.java).notify(
             NOTIFICATION_ID,
             workingNotification()
@@ -157,7 +210,10 @@ class WirelessAdbPairingService : Service() {
         val connectHost = prefs.getString(KEY_CONNECT_HOST, host).orEmpty()
         val connectPort = prefs.getInt(KEY_CONNECT_PORT, 0)
         if (host.isBlank() || pairPort <= 0 || connectPort <= 0) {
-            publishFailure(error ?: "正在搜索无线调试端点…")
+            getSystemService(NotificationManager::class.java).notify(
+                NOTIFICATION_ID,
+                waitingCodeNotification(error)
+            )
             return
         }
         getSystemService(NotificationManager::class.java).notify(
@@ -263,6 +319,7 @@ class WirelessAdbPairingService : Service() {
                     pending
                 ).addRemoteInput(remoteInput).build()
             )
+            .addAction(endpointInputAction())
             .addAction(stopAction())
             .build()
     }
@@ -287,16 +344,55 @@ class WirelessAdbPairingService : Service() {
     }
 
     private fun publishFailure(message: String) {
-        getSystemService(NotificationManager::class.java).notify(
-            NOTIFICATION_ID,
-            builder()
-                .setSmallIcon(R.drawable.ic_app)
-                .setContentTitle("无线 ADB 等待中")
-                .setContentText(message)
-                .setOngoing(true)
-                .addAction(stopAction())
-                .build()
-        )
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, waitingCodeNotification(message))
+    }
+
+    private fun waitingCodeNotification(error: String? = null): Notification {
+        val remoteInput = RemoteInput.Builder(REMOTE_INPUT_KEY)
+            .setLabel("输入 6 位无线调试配对码")
+            .build()
+        val replyIntent = Intent(this, WirelessAdbPairingService::class.java)
+            .setAction(ACTION_REPLY)
+            .setPackage(packageName)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        val pending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(this, REPLY_REQUEST_ID, replyIntent, flags)
+        } else {
+            PendingIntent.getService(this, REPLY_REQUEST_ID, replyIntent, flags)
+        }
+        return builder()
+            .setSmallIcon(R.drawable.ic_app)
+            .setContentTitle("无线调试等待中")
+            .setContentText(error ?: "正在搜索端点，可先输入 6 位配对码")
+            .setOngoing(true)
+            .addAction(
+                Notification.Action.Builder(null, "输入配对码", pending)
+                    .addRemoteInput(remoteInput)
+                    .build()
+            )
+            .addAction(endpointInputAction())
+            .addAction(stopAction())
+            .build()
+    }
+
+    private fun endpointInputAction(): Notification.Action {
+        val remoteInput = RemoteInput.Builder(REMOTE_INPUT_ENDPOINT_KEY)
+            .setLabel("IP:配对端口:连接端口")
+            .build()
+        val endpointIntent = Intent(this, WirelessAdbPairingService::class.java)
+            .setAction(ACTION_REPLY)
+            .setPackage(packageName)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        val pending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(this, ENDPOINT_REQUEST_ID, endpointIntent, flags)
+        } else {
+            PendingIntent.getService(this, ENDPOINT_REQUEST_ID, endpointIntent, flags)
+        }
+        return Notification.Action.Builder(null, "输入端点", pending)
+            .addRemoteInput(remoteInput)
+            .build()
     }
 
     private fun stopAction(): Notification.Action {
@@ -327,7 +423,9 @@ class WirelessAdbPairingService : Service() {
         private const val NOTIFICATION_ID = 1201
         private const val REPLY_REQUEST_ID = 1202
         private const val STOP_REQUEST_ID = 1203
+        private const val ENDPOINT_REQUEST_ID = 1204
         private const val REMOTE_INPUT_KEY = "wireless_adb_pairing_code"
+        private const val REMOTE_INPUT_ENDPOINT_KEY = "wireless_adb_endpoint"
         private const val PREFS = "wireless_adb_pairing"
         private const val KEY_PAIR_HOST = "pair_host"
         private const val KEY_PAIR_PORT = "pair_port"

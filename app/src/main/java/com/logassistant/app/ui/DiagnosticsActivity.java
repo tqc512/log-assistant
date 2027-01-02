@@ -11,7 +11,6 @@ import android.widget.Toast;
 import android.content.pm.PackageInfo;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 import androidx.core.content.FileProvider;
 
@@ -31,7 +30,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Beginner-friendly capability and local capture-storage dashboard. */
-public final class DiagnosticsActivity extends AppCompatActivity {
+public final class DiagnosticsActivity extends PredictiveBackActivity {
     private final ExecutorService background = Executors.newSingleThreadExecutor();
     private TextView deviceSummary;
     private TextView channelSummary;

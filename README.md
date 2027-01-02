@@ -4,9 +4,9 @@
 
 ## 当前能力
 
-当前正式版本为 **10.0.3**。Release 构建已经启用 R8 和资源压缩，应用会按系统窗口插入状态栏、刘海和导航栏安全区，主界面滚动时不会把标题或日志压到系统状态栏下方。
+当前正式版本为 **10.0.4**。Release 构建已经启用 R8 和资源压缩，应用会按系统窗口插入状态栏、刘海和导航栏安全区，主界面滚动时不会把标题或日志压到系统状态栏下方。
 
-3.0.0 增加了“采集工作台”能力。4.0.0 在设置中增加“能力与存储”工作台，可查看设备 API、无线 ADB、Shizuku、Root 状态、采集总量与最新目录，并安全清理已完成的采集目录。5.x 完成采集清单、历史记录、诊断报告、路径复制、统计细节和无障碍描述。6.0.0 增加 Material 3 深色界面切换，底栏、系统栏和设置页会一起跟随主题变化。 10.0.1 修复 Android 6–7 的进程等待、排序和前台服务兼容性，并使用未导出广播接收器。 10.0.2 统一过去和未来时间滑块，修复两端裁切，并让右上角多边形只在点击时离散跳变。10.0.3 迁移旧的未来时长档位，保证滑块从 30 分钟到 24 小时严格递增。
+3.0.0 增加了“采集工作台”能力。4.0.0 在设置中增加“能力与存储”工作台，可查看设备 API、无线 ADB、Shizuku、Root 状态、采集总量与最新目录，并安全清理已完成的采集目录。5.x 完成采集清单、历史记录、诊断报告、路径复制、统计细节和无障碍描述。6.0.0 增加 Material 3 深色界面切换，底栏、系统栏和设置页会一起跟随主题变化。 10.0.1 修复 Android 6–7 的进程等待、排序和前台服务兼容性，并使用未导出广播接收器。 10.0.2 统一过去和未来时间滑块，修复两端裁切，并让右上角多边形只在点击时离散跳变。10.0.3 迁移旧的未来时长档位，保证滑块从 30 分钟到 24 小时严格递增。10.0.4 修复无线 ADB 等待期间通知操作不出现的问题，增加“输入端点”手动回退通道，并给应用内二级页面加入独立的左侧边缘返回预览手势。
 
 - ADB 模式和 Root 模式。ADB 模式是默认入口，Root 模式只在用户明确选择并通过 `su` 授权后启用。Android 11 及以上的首次引导会先请求通知权限，再提供直接无线 ADB 入口和 Shizuku 入口。
 - 三种中文主模式。过去读取已经发生的历史日志，使用 24 档小时滑块，最右侧是“无限”并代表设备保留的全部日志，长按滑块可输入任意小时数。未来是持续日志，可选 30 分钟、1、2、4、6、12、24 小时档位或自定义分钟数。现在读取最近约 5 分钟的快照。
@@ -25,7 +25,7 @@
 
 ## ADB 授权和能力边界
 
-Android 11 及以上现在有两条真正分开的路径。选择“设置并连接无线 ADB”后，日志助手会打开系统无线调试页面并启动一个前台监听服务。服务使用 [Kadb mDNS](https://github.com/flyfishxu/Kadb/blob/main/docs/mdns.md) 自动发现 `_adb-tls-pairing` 和 `_adb-tls-connect` 端点，不要求用户填写 IP、配对端口或连接端口。用户在系统页面点击“使用配对码配对设备”后，直接在日志助手的状态栏通知 RemoteInput 中输入 6 位配对码。这个通知由服务持有，关闭日志助手页面不会中断流程，配对码也不会写入页面或持久化配置。配对完成后，服务使用开源 [Kadb](https://github.com/flyfishxu/Kadb) 完成 SPAKE2 配对并连接本机 `adbd`。通知栏配对交互参考了 [Shizuku 的 AdbPairingService](https://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/adb/AdbPairingService.kt) 的 RemoteInput 设计，实际 ADB 授权仍由日志助手自己的服务完成。选择“从 Shizuku 获取”时，Shizuku 只负责先获得自己的 shell 能力，日志助手再通过 [Shizuku API](https://github.com/RikkaApps/Shizuku-API/blob/master/README.md) 请求本应用权限。详见 [Shizuku 官方设置指南](https://shizuku.rikka.app/guide/setup/)。
+Android 11 及以上现在有两条真正分开的路径。选择“设置并连接无线 ADB”后，日志助手会打开系统无线调试页面并启动一个前台监听服务。服务使用 [Kadb mDNS](https://github.com/flyfishxu/Kadb/blob/main/docs/mdns.md) 自动发现 `_adb-tls-pairing` 和 `_adb-tls-connect` 端点，不要求用户填写 IP、配对端口或连接端口。用户在系统页面点击“使用配对码配对设备”后，直接在日志助手的状态栏通知 RemoteInput 中输入 6 位配对码。这个通知由服务持有，关闭日志助手页面不会中断流程，配对码也不会写入页面或持久化配置。配对完成后，服务使用开源 [Kadb](https://github.com/flyfishxu/Kadb) 完成 SPAKE2 配对并连接本机 `adbd`。如果 mDNS 被虚拟机或厂商网络阻断，通知栏还提供“输入端点”回退操作，格式为 `IP:配对端口:连接端口`。通知栏配对交互参考了 [Shizuku 的 AdbPairingService](https://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/adb/AdbPairingService.kt) 的 RemoteInput 设计，实际 ADB 授权仍由日志助手自己的服务完成。选择“从 Shizuku 获取”时，Shizuku 只负责先获得自己的 shell 能力，日志助手再通过 [Shizuku API](https://github.com/RikkaApps/Shizuku-API/blob/master/README.md) 请求本应用权限。详见 [Shizuku 官方设置指南](https://shizuku.rikka.app/guide/setup/)。
 
 没有直接无线 ADB 配置、Shizuku 或其他 bridge 时，应用仍会用本地 shell 采集可见的有限信息，并在界面标明“本地 shell（未授权 ADB）”。应用不会把这个降级路径冒充成 ADB，也不会把失败命令标记为成功。
 
@@ -66,3 +66,4 @@ Debug 包保留未压缩的 Compose、资源和调试信息，便于开发，因
 ## 开源协议
 
 本项目采用 **GNU Affero General Public License v3.0 or later（AGPL-3.0-or-later）**。详见 `LICENSE`。如果你把本项目作为网络服务提供，也需要向用户提供对应源代码。
+

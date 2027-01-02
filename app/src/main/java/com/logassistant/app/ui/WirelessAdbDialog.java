@@ -34,7 +34,7 @@ public final class WirelessAdbDialog {
 
         shell.addView(label(activity, "连接无线 ADB", 22, true, density), wrap());
         TextView guide = label(activity,
-                "日志助手会自动发现无线调试端点。请先打开开发者选项中的“无线调试”，再点击“使用配对码配对设备”。配对码会出现在日志助手的系统通知中，直接在通知栏输入即可。关闭这个页面不会中断监听，端口也不需要手动填写。",
+                "日志助手会自动发现无线调试端点。请先打开开发者选项中的“无线调试”，再点击“使用配对码配对设备”。配对码会出现在日志助手的系统通知中，直接在通知栏输入即可。关闭这个页面不会中断监听。若设备或虚拟机不广播 mDNS，可以在通知中使用“输入端点”，填写 IP:配对端口:连接端口。",
                 13, false, density);
         guide.setTextColor(Color.rgb(82, 91, 111));
         guide.setPadding(0, dp(density, 7), 0, dp(density, 10));

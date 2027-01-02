@@ -5,7 +5,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -13,7 +12,7 @@ import com.logassistant.app.R;
 import com.logassistant.app.data.ThemePreference;
 
 /** Material 3 second-level settings page for project metadata and open-source notices. */
-public final class SettingsActivity extends AppCompatActivity {
+public final class SettingsActivity extends PredictiveBackActivity {
     private static final String PROJECT_URL = "https://github.com/tqc512/log-assistant";
     private static final String LICENSE_URL = PROJECT_URL + "/blob/main/LICENSE";
     private static final String KADB_URL = "https://github.com/flyfishxu/Kadb";

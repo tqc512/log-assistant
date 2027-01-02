@@ -8,7 +8,6 @@ import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -23,7 +22,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Shows a safe manifest of the newest capture before raw logs are shared. */
-public final class CaptureReportActivity extends AppCompatActivity {
+public final class CaptureReportActivity extends PredictiveBackActivity {
     private final ExecutorService background = Executors.newSingleThreadExecutor();
     private TextView summary;
     private TextView files;

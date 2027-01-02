@@ -22,7 +22,6 @@ import android.text.InputType;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
@@ -58,7 +57,7 @@ import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class MainActivity extends AppCompatActivity {
+public final class MainActivity extends PredictiveBackActivity {
     private static final String PREFS = "log_assistant";
     private static final String KEY_DONE = "onboarding_done";
     private final ExecutorService background = Executors.newSingleThreadExecutor();
