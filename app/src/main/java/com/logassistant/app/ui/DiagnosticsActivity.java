@@ -35,6 +35,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
     private TextView storageSummary;
     private TextView latestSummary;
     private TextView recentSummary;
+    private String lastCapabilityReport;
 
     @Override protected void onCreate(Bundle state) {
         ThemePreference.apply(this);
@@ -132,6 +133,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
             String report = CapabilityProbe.run(executor, root);
             runOnUiThread(() -> {
                 if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+                lastCapabilityReport = report;
                 TextView output = new TextView(this);
                 output.setText(report);
                 output.setTextIsSelectable(true);
@@ -141,6 +143,18 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                         .setTitle("ADB 能力探测结果")
                         .setMessage("结果来自当前授权通道，只读执行，不会修改系统。")
                         .setView(output)
+                        .setNeutralButton("复制", (dialog, which) -> {
+                            android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ADB 能力探测", lastCapabilityReport));
+                            Toast.makeText(this, "探测报告已复制", Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("分享", (dialog, which) -> {
+                            Intent share = new Intent(Intent.ACTION_SEND);
+                            share.setType("text/plain");
+                            share.putExtra(Intent.EXTRA_SUBJECT, "日志助手 ADB 能力探测");
+                            share.putExtra(Intent.EXTRA_TEXT, lastCapabilityReport);
+                            startActivity(Intent.createChooser(share, "分享能力探测报告"));
+                        })
                         .setPositiveButton("关闭", null)
                         .show();
             });
