@@ -6,6 +6,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.content.pm.PackageInfo;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -116,7 +117,13 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
         intent.putExtra(Intent.EXTRA_SUBJECT, "日志助手诊断报告");
-        intent.putExtra(Intent.EXTRA_TEXT, "日志助手诊断报告\n\n" +
+        String version = "未知";
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            version = info.versionName;
+        } catch (Exception ignored) { }
+        String generatedAt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date());
+        intent.putExtra(Intent.EXTRA_TEXT, "日志助手诊断报告\n生成时间：" + generatedAt + "\n应用版本：" + version + "\n\n" +
                 deviceSummary.getText() + "\n\n" + channelSummary.getText() + "\n\n" +
                 storageSummary.getText() + "\n\n" + latestSummary.getText() + "\n\n" + recentSummary.getText());
         startActivity(Intent.createChooser(intent, "分享诊断报告"));
