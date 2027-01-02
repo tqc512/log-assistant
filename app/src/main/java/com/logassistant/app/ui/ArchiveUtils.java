@@ -6,6 +6,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -22,7 +24,10 @@ final class ArchiveUtils {
     private static void add(File root, File file, ZipOutputStream zip) throws IOException {
         if (file.isDirectory()) {
             File[] children = file.listFiles();
-            if (children != null) for (File child : children) add(root, child, zip);
+            if (children != null) {
+                Arrays.sort(children, Comparator.comparing(File::getName));
+                for (File child : children) add(root, child, zip);
+            }
             return;
         }
         String relative = root.toURI().relativize(file.toURI()).getPath();
