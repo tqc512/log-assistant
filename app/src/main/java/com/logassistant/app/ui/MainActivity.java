@@ -464,7 +464,9 @@ public final class MainActivity extends AppCompatActivity {
                 .setTitle("分享最新采集")
                 .setMessage("将压缩并分享最新目录\n文件数：" + countFiles(latest) + "\n大小：" + formatBytes(directoryBytes(latest)) + "\n\n日志可能包含通知内容、账号标识和网络地址，请确认接收方可信。")
                 .setNegativeButton("取消", null)
-                .setPositiveButton("继续分享", (dialog, which) -> background.submit(() -> {
+                .setPositiveButton("继续分享", (dialog, which) -> {
+                    Toast.makeText(this, "正在压缩采集目录…", Toast.LENGTH_SHORT).show();
+                    background.submit(() -> {
             try {
                 File shareDir = new File(getCacheDir(), "shared");
                 if (!shareDir.exists()) shareDir.mkdirs();
@@ -480,7 +482,8 @@ public final class MainActivity extends AppCompatActivity {
             } catch (Exception error) {
                 runOnUiThread(() -> Toast.makeText(this, "压缩失败：" + error.getMessage(), Toast.LENGTH_LONG).show());
             }
-        })).show();
+        });
+                }).show();
     }
 
     private static long directoryBytes(File directory) {
