@@ -144,6 +144,14 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         startActivity(Intent.createChooser(intent, "分享诊断报告"));
     }
 
+    private static int countFiles(java.io.File directory) {
+        java.io.File[] children = directory.listFiles();
+        if (children == null) return 0;
+        int total = 0;
+        for (java.io.File child : children) total += child.isDirectory() ? countFiles(child) : 1;
+        return total;
+    }
+
     private static String formatBytes(long bytes) {
         if (bytes < 1024) return bytes + " B";
         if (bytes < 1024 * 1024) return String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0);
