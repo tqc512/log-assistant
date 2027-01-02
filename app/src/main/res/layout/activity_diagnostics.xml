@@ -21,6 +21,7 @@
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnClearCompleted" style="@style/Widget.LogAssistant.Button.Text" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="清理已完成" />
                     </LinearLayout>
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenCaptureReport" style="@style/Widget.LogAssistant.Button.Text" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginTop="2dp" android:text="查看最新采集清单" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnShareDiagnostics" style="@style/Widget.LogAssistant.Button.Text" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginTop="2dp" android:text="分享诊断报告" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

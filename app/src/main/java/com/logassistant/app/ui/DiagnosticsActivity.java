@@ -1,6 +1,7 @@
 package com.logassistant.app.ui;
 
 import android.content.Intent;
+import android.content.ClipData;
 import android.os.Build;
 import android.os.Bundle;
 import android.widget.TextView;
@@ -43,6 +44,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         findViewById(R.id.btnRefreshDiagnostics).setOnClickListener(v -> refresh());
         findViewById(R.id.btnClearCompleted).setOnClickListener(v -> confirmClearCompleted());
         findViewById(R.id.btnOpenCaptureReport).setOnClickListener(v -> startActivity(new Intent(this, CaptureReportActivity.class)));
+        findViewById(R.id.btnShareDiagnostics).setOnClickListener(v -> shareDiagnostics());
         refresh();
     }
 
@@ -108,6 +110,16 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                         refresh();
                     });
                 })).show();
+    }
+
+    private void shareDiagnostics() {
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_SUBJECT, "日志助手诊断报告");
+        intent.putExtra(Intent.EXTRA_TEXT, "日志助手诊断报告\n\n" +
+                deviceSummary.getText() + "\n\n" + channelSummary.getText() + "\n\n" +
+                storageSummary.getText() + "\n\n" + latestSummary.getText() + "\n\n" + recentSummary.getText());
+        startActivity(Intent.createChooser(intent, "分享诊断报告"));
     }
 
     private static String formatBytes(long bytes) {
