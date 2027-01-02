@@ -102,7 +102,9 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                     int limit = Math.min(5, entries.size());
                     for (int i = 0; i < limit; i++) {
                         CaptureHistory.Entry entry = entries.get(i);
-                        list.append(i + 1).append(". ").append(entry.getDirectory().getName())
+                        String time = new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+                                .format(new java.util.Date(entry.getDirectory().lastModified()));
+                        list.append(i + 1).append(". ").append(time).append(" · ").append(entry.getDirectory().getName())
                                 .append(" · ").append(entry.isComplete() ? "已完成" : "未完成")
                                 .append(" · ").append(formatBytes(entry.getBytes())).append('\n');
                     }
