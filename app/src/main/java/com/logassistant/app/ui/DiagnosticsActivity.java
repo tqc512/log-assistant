@@ -77,7 +77,9 @@ public final class DiagnosticsActivity extends AppCompatActivity {
             boolean wireless = WirelessAdbCommandExecutor.isConfigured(this);
             runOnUiThread(() -> {
                 if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
-                deviceSummary.setText("Android " + Build.VERSION.RELEASE + " · API " + Build.VERSION.SDK_INT +
+                String appVersion = "未知";
+                try { appVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
+                deviceSummary.setText("日志助手 " + appVersion + "\nAndroid " + Build.VERSION.RELEASE + " · API " + Build.VERSION.SDK_INT +
                         "\n应用最低支持 API 23，当前构建目标 API 35。采集能力会按系统版本和厂商策略自动降级。");
                 channelSummary.setText("无线 ADB：" + (wireless ? "已配置" : "未配置") +
                         "\nShizuku：" + (shizuku ? "已授权" : "未授权") +
