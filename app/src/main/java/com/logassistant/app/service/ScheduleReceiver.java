@@ -29,7 +29,7 @@ public final class ScheduleReceiver extends BroadcastReceiver {
         if (!ACTION_SCHEDULE.equals(intent.getAction())) return;
         StatFs stat = new StatFs(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS).getAbsolutePath());
         if (stat.getAvailableBytes() < 100L * 1024L * 1024L) {
-            Log.w("LogAssistant", "scheduled capture skipped because available storage is below 100 MB");
+            Log.w("LogAssistant", "scheduled capture skipped because available storage is below 100 MB: " + stat.getAvailableBytes() + " bytes");
             return;
         }
         Intent start = new Intent(context, LogCaptureService.class).setAction(LogCaptureService.ACTION_START);
