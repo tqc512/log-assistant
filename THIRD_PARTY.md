@@ -1,6 +1,6 @@
 # 第三方源码与贡献列表
 
-日志助手保持 AGPL-3.0-or-later。界面使用 Google Jetpack Compose Material 3 和 Google Material Components。下面列出无线 ADB 传输和配对交互参考的项目。
+日志助手保持 AGPL-3.0-or-later。界面使用 Google Jetpack Compose Material 3 1.5.0、MaterialShapes 和 Google Material Components。下面列出无线 ADB 传输和配对交互参考的项目。
 
 | 项目 | 用途 | 许可证 | 地址 |
 | --- | --- | --- | --- |

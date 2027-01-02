@@ -1,13 +1,13 @@
 # Material 3 界面设计说明
 
-日志助手的主界面采用 Google Material 3。底部使用 Jetpack Compose Material 3 `NavigationBar`，三个导航项分别对应“过去 / 未来 / 现在”。选中项使用 Material 3 标准 indicator，图标、文字和颜色来自统一的 `lightColorScheme`。
+日志助手的主界面采用 Google Material 3 Expressive。底部使用 Jetpack Compose Material 3 `NavigationBar` 容器，三个导航项分别对应“过去 / 未来 / 现在”。选中项使用 Material 3 官方 `MaterialShapes`，过去使用圆形，未来使用方形，现在使用胶囊形。图标、文字和颜色来自统一的 `lightColorScheme`。
 
 页面主体继续由现有的 `SpringScrollView` 承载。Compose `Scaffold` 负责 Material 3 底部导航和系统导航栏安全区，AndroidView 承载既有采集表单。这样可以保留已经验证过的日志采集业务，同时逐步把表单组件迁移到 Material 3 视觉规范。
 
 ## 组件规范
 
 - 颜色使用 Material 3 `lightColorScheme`，主色为 `#2457D6`，背景为 `#F7F9FF`。
-- 底部导航使用 `NavigationBar` 和 `NavigationBarItem`，不再使用自定义液态玻璃、AGSL、Miuix 或第三方悬浮栏。
+- 底部导航使用 Material 3 `NavigationBar` 容器和 `MaterialShapes`，不再使用自定义液态玻璃、AGSL、Miuix 或第三方悬浮栏。
 - Android XML 主题切换为 `Theme.Material3.DayNight.NoActionBar`，卡片、按钮、开关和输入控件沿用 Google Material 组件主题。
 - 页面仍然使用 edge-to-edge 窗口。`SystemBars` 负责把状态栏、刘海和导航栏安全区传给内容根视图。
 - 内容底部保留可滚动空间，避免最后一组采集按钮被 Material 3 导航栏遮住。

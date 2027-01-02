@@ -1,19 +1,31 @@
 package com.logassistant.app.ui
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,9 +33,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
 import android.view.View
@@ -46,8 +65,15 @@ private val LogAssistantColors = lightColorScheme(
     outline = Color(0xFF757780)
 )
 
-private data class MaterialMode(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class MaterialMode(
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val indicatorShape: @Composable () -> Shape,
+    val indicatorWidth: Dp,
+    val indicatorHeight: Dp
+)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LogAssistantMaterialHost(
     contentView: View,
@@ -57,13 +83,22 @@ fun LogAssistantMaterialHost(
     var activeIndex by remember { mutableIntStateOf(selectedIndex.coerceIn(0, 2)) }
     val modes = remember {
         listOf(
-            MaterialMode("过去", Icons.Default.History),
-            MaterialMode("未来", Icons.Default.Schedule),
-            MaterialMode("现在", Icons.Default.Bolt)
+            MaterialMode("过去", Icons.Default.History, { MaterialShapes.Circle.toShape() }, 40.dp, 40.dp),
+            MaterialMode("未来", Icons.Default.Schedule, { MaterialShapes.Square.toShape() }, 40.dp, 40.dp),
+            MaterialMode("现在", Icons.Default.Bolt, { MaterialShapes.Pill.toShape() }, 64.dp, 32.dp)
         )
     }
 
-    MaterialTheme(colorScheme = LogAssistantColors) {
+    MaterialTheme(
+        colorScheme = LogAssistantColors,
+        shapes = Shapes(
+            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+            small = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+            large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
+        )
+    ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = LogAssistantColors.background,
@@ -72,25 +107,22 @@ fun LogAssistantMaterialHost(
                     containerColor = LogAssistantColors.surface,
                     tonalElevation = 3.dp
                 ) {
-                    modes.forEachIndexed { index, mode ->
-                        NavigationBarItem(
-                            selected = activeIndex == index,
-                            onClick = {
-                                activeIndex = index
-                                onSelect(index)
-                            },
-                            icon = {
-                                Icon(mode.icon, contentDescription = mode.label)
-                            },
-                            label = { Text(mode.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = LogAssistantColors.onPrimaryContainer,
-                                selectedTextColor = LogAssistantColors.onSurface,
-                                indicatorColor = LogAssistantColors.primaryContainer,
-                                unselectedIconColor = LogAssistantColors.onSurfaceVariant,
-                                unselectedTextColor = LogAssistantColors.onSurfaceVariant
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(80.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        modes.forEachIndexed { index, mode ->
+                            ExpressiveNavigationItem(
+                                modifier = Modifier.weight(1f),
+                                mode = mode,
+                                selected = activeIndex == index,
+                                onClick = {
+                                    activeIndex = index
+                                    onSelect(index)
+                                }
                             )
-                        )
+                        }
                     }
                 }
             }
@@ -105,6 +137,54 @@ fun LogAssistantMaterialHost(
                     .padding(contentPadding)
             )
         }
+    }
+}
+
+@Composable
+private fun ExpressiveNavigationItem(
+    modifier: Modifier,
+    mode: MaterialMode,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = mode.indicatorShape()
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .then(modifier)
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .semantics { this.selected = selected },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = mode.indicatorWidth, height = mode.indicatorHeight)
+                .clip(shape)
+                .then(
+                    if (selected) {
+                        Modifier.background(LogAssistantColors.primaryContainer)
+                    } else {
+                        Modifier
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = mode.icon,
+                contentDescription = mode.label,
+                tint = if (selected) LogAssistantColors.onPrimaryContainer else LogAssistantColors.onSurfaceVariant
+            )
+        }
+        Text(
+            text = mode.label,
+            color = if (selected) LogAssistantColors.onSurface else LogAssistantColors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium
+        )
     }
 }
 
