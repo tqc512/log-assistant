@@ -38,6 +38,7 @@ public final class CaptureReportActivity extends AppCompatActivity {
         files = findViewById(R.id.txtCaptureReportFiles);
         findViewById(R.id.btnShareCaptureManifest).setOnClickListener(v -> shareManifest());
         findViewById(R.id.btnCopyCapturePath).setOnClickListener(v -> copyPath());
+        findViewById(R.id.btnRefreshCaptureManifest).setOnClickListener(v -> loadLatest());
         loadLatest();
     }
 
