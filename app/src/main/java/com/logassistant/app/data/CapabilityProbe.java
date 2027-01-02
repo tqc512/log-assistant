@@ -11,7 +11,8 @@ public final class CapabilityProbe {
 
     public static String run(CommandExecutor executor, boolean root) {
         StringBuilder report = new StringBuilder();
-        report.append("日志助手能力探测\ntransport=").append(executor.getDisplayName()).append("\nrootRequested=").append(root).append("\n\n");
+        report.append("日志助手能力探测\n生成时间=").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date()))
+                .append("\ntransport=").append(executor.getDisplayName()).append("\nrootRequested=").append(root).append("\n\n");
         probe(executor, report, "SDK", new CommandSpec("sdk", Arrays.asList("getprop", "ro.build.version.sdk"), false));
         probe(executor, report, "设备", new CommandSpec("device", Arrays.asList("getprop", "ro.product.manufacturer", "ro.product.model"), false));
         probe(executor, report, "shell-id", new CommandSpec("id", Arrays.asList("id"), false));
