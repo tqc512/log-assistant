@@ -28,7 +28,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
+import androidx.compose.material3.toPath
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,7 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
@@ -49,11 +54,15 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
 import android.view.View
 import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
 
 private val LogAssistantColors = lightColorScheme(
     primary = Color(0xFF2457D6),
@@ -76,7 +85,8 @@ private val LogAssistantColors = lightColorScheme(
 private data class MaterialMode(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val indicatorShape: @Composable () -> Shape,
+    val unselectedPolygon: RoundedPolygon,
+    val selectedPolygon: RoundedPolygon,
     val indicatorWidth: Dp,
     val indicatorHeight: Dp
 )
@@ -91,9 +101,9 @@ fun LogAssistantMaterialHost(
     var activeIndex by remember { mutableIntStateOf(selectedIndex.coerceIn(0, 2)) }
     val modes = remember {
         listOf(
-            MaterialMode("过去", Icons.Default.History, { MaterialShapes.Cookie6Sided.toShape() }, 44.dp, 40.dp),
-            MaterialMode("未来", Icons.Default.Schedule, { MaterialShapes.Diamond.toShape() }, 44.dp, 40.dp),
-            MaterialMode("现在", Icons.Default.Bolt, { MaterialShapes.Pill.toShape() }, 64.dp, 32.dp)
+            MaterialMode("过去", Icons.Default.History, MaterialShapes.Cookie6Sided, MaterialShapes.Sunny, 56.dp, 48.dp),
+            MaterialMode("未来", Icons.Default.Schedule, MaterialShapes.Flower, MaterialShapes.SoftBurst, 60.dp, 52.dp),
+            MaterialMode("现在", Icons.Default.Bolt, MaterialShapes.Pill, MaterialShapes.Bun, 76.dp, 44.dp)
         )
     }
 
@@ -112,11 +122,12 @@ fun LogAssistantMaterialHost(
             containerColor = LogAssistantColors.background,
             bottomBar = {
                 NavigationBar(
+                    modifier = Modifier.height(96.dp),
                     containerColor = LogAssistantColors.surface,
                     tonalElevation = 3.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(80.dp),
+                        modifier = Modifier.fillMaxWidth().height(96.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -155,7 +166,6 @@ private fun ExpressiveNavigationItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = mode.indicatorShape()
     val view = LocalView.current
     var rotationTarget by remember { mutableFloatStateOf(0f) }
     val iconRotation by animateFloatAsState(
@@ -168,6 +178,13 @@ private fun ExpressiveNavigationItem(
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "modeIndicatorScale"
     )
+    val shapeProgress by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        label = "modeShapeMorph"
+    )
+    val morph = remember(mode) { Morph(mode.unselectedPolygon, mode.selectedPolygon) }
+    val shape = MorphIndicatorShape(morph, shapeProgress, iconRotation / 360f)
     Column(
         modifier = Modifier
             .fillMaxHeight()
@@ -209,14 +226,50 @@ private fun ExpressiveNavigationItem(
                 imageVector = mode.icon,
                 contentDescription = mode.label,
                 tint = if (selected) LogAssistantColors.onPrimaryContainer else LogAssistantColors.onSurfaceVariant,
-                modifier = Modifier.graphicsLayer { rotationZ = iconRotation }
+                modifier = Modifier
+                    .size(28.dp)
+                    .graphicsLayer { rotationZ = iconRotation }
             )
         }
         Text(
             text = mode.label,
             color = if (selected) LogAssistantColors.onSurface else LogAssistantColors.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium
+            style = MaterialTheme.typography.labelLarge
         )
+    }
+}
+
+/** Material 3 Expressive polygon morph with a rotating path during selection changes. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private class MorphIndicatorShape(
+    private val morph: Morph,
+    private val progress: Float,
+    private val rotationProgress: Float
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        val path = Path()
+        morph.toPath(progress.coerceIn(0f, 1f), path)
+        val bounds = path.getBounds()
+        val pathWidth = bounds.width.coerceAtLeast(0.001f)
+        val pathHeight = bounds.height.coerceAtLeast(0.001f)
+        val scale = minOf(size.width / pathWidth, size.height / pathHeight) * 0.82f
+        val matrix = Matrix()
+        matrix.reset()
+        matrix.scale(scale, scale)
+        matrix.rotateZ(rotationProgress * 360f)
+        path.transform(matrix)
+        val transformed = path.getBounds()
+        path.translate(
+            Offset(
+                (size.width - transformed.width) / 2f - transformed.left,
+                (size.height - transformed.height) / 2f - transformed.top
+            )
+        )
+        return Outline.Generic(path)
     }
 }
 

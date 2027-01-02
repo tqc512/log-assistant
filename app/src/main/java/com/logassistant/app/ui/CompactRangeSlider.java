@@ -9,6 +9,8 @@ import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.HapticFeedbackConstants;
+import android.view.SoundEffectConstants;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
@@ -21,7 +23,6 @@ public final class CompactRangeSlider extends View {
 
     private final Paint inactiveTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint activeTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint ticks = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint thumb = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint thumbRing = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int max = 25;
@@ -50,12 +51,12 @@ public final class CompactRangeSlider extends View {
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         inactiveTrack.setColor(Color.rgb(214, 220, 232));
         activeTrack.setColor(blue);
-        ticks.setColor(Color.rgb(160, 170, 190));
         thumb.setColor(Color.WHITE);
-        thumb.setShadowLayer(dp(3), 0, dp(1), 0x55000000);
+        thumb.setShadowLayer(dp(5), 0, dp(2), 0x55000000);
         thumbRing.setStyle(Paint.Style.STROKE);
-        thumbRing.setStrokeWidth(dp(2));
+        thumbRing.setStrokeWidth(dp(3));
         thumbRing.setColor(blue);
+        setSoundEffectsEnabled(true);
     }
 
     public void setOnRangeChangeListener(OnRangeChangeListener listener) { this.listener = listener; }
@@ -68,19 +69,14 @@ public final class CompactRangeSlider extends View {
         float left = dp(12);
         float right = getWidth() - dp(12);
         float centerY = getHeight() / 2f;
-        float trackHeight = dp(4);
+        float trackHeight = dp(8);
         float radius = trackHeight / 2f;
         float thumbX = left + (right - left) * progress / (float) max;
         canvas.drawRoundRect(new RectF(left, centerY - radius, right, centerY + radius), radius, radius, inactiveTrack);
         canvas.drawRoundRect(new RectF(left, centerY - radius, thumbX, centerY + radius), radius, radius, activeTrack);
-        float tickRadius = dp(1.2f);
-        for (int i = 0; i <= max; i++) {
-            float x = left + (right - left) * i / (float) max;
-            ticks.setColor(i <= progress ? 0xAAFFFFFF : 0x557887A3);
-            canvas.drawCircle(x, centerY, tickRadius, ticks);
-        }
-        canvas.drawCircle(thumbX, centerY, dp(10), thumb);
-        canvas.drawCircle(thumbX, centerY, dp(10), thumbRing);
+        float thumbRadius = isPressed() ? dp(16) : dp(14);
+        canvas.drawCircle(thumbX, centerY, thumbRadius, thumb);
+        canvas.drawCircle(thumbX, centerY, thumbRadius, thumbRing);
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
@@ -112,6 +108,8 @@ public final class CompactRangeSlider extends View {
                     updateFromX(event.getX(), true);
                 }
                 if (!longPressed) performClick();
+                playSoundEffect(SoundEffectConstants.CLICK);
+                performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 removeCallbacks(longPressRunnable);

@@ -15,4 +15,36 @@
         <item name="android:navigationBarColor">@color/brand_surface</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
+
+    <style name="Widget.LogAssistant.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="cornerRadius">24dp</item>
+    </style>
+
+    <style name="Widget.LogAssistant.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="cornerRadius">24dp</item>
+    </style>
+
+    <style name="Widget.LogAssistant.Button.Group" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+
+    <style name="Widget.LogAssistant.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">40dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+
+    <style name="Widget.LogAssistant.Button.Icon" parent="Widget.Material3.Button.IconButton">
+        <item name="android:minWidth">48dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:padding">12dp</item>
+    </style>
 </resources>
