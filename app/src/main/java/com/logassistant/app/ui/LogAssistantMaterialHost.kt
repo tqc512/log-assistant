@@ -136,14 +136,14 @@ fun LogAssistantMaterialHost(
                 NavigationBar(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .height(96.dp),
-                    containerColor = Color(0xFFE9EEFF),
+                        .height(96.dp)
+                        .navigationBarsPadding(),
+                    containerColor = Color(0xFFDCE5FF),
                     tonalElevation = 4.dp,
                     windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(96.dp),
+                        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
