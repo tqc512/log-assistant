@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -133,9 +134,9 @@ fun LogAssistantMaterialHost(
             MaterialShapes.Sunny
         )
         listOf(
-            MaterialMode("过去", Icons.Default.History, cycle, 1, 64.dp, 56.dp),
-            MaterialMode("未来", Icons.Default.Schedule, cycle, 2, 64.dp, 56.dp),
-            MaterialMode("现在", Icons.Default.Bolt, cycle, 3, 64.dp, 56.dp)
+            MaterialMode("过去", Icons.Default.History, cycle, 1, 72.dp, 60.dp),
+            MaterialMode("未来", Icons.Default.Schedule, cycle, 2, 72.dp, 60.dp),
+            MaterialMode("现在", Icons.Default.Bolt, cycle, 3, 72.dp, 60.dp)
         )
     }
 
@@ -158,7 +159,7 @@ fun LogAssistantMaterialHost(
                 NavigationBar(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(96.dp)
+                        .height(104.dp)
                         .navigationBarsPadding(),
                     containerColor = colors.surfaceVariant,
                     tonalElevation = 4.dp,
@@ -255,7 +256,9 @@ private fun ExpressiveNavigationItem(
                     onClick()
                 }
             )
-            .semantics { this.selected = selected },
+            .semantics {
+                this.selected = selected
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -281,7 +284,7 @@ private fun ExpressiveNavigationItem(
                 contentDescription = mode.label,
                 tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(40.dp)
                     .graphicsLayer { rotationZ = iconRotation }
             )
         }
@@ -334,3 +337,5 @@ fun createLogAssistantMaterialView(
         }
     }
 }
+
+
