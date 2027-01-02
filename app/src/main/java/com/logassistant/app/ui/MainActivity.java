@@ -170,6 +170,13 @@ public final class MainActivity extends AppCompatActivity {
         else setCaptureMode(CaptureMode.INSTANT);
     }
 
+    private void startCaptureService() {
+        Intent intent = buildCaptureIntent(uiMode);
+        ContextCompat.startForegroundService(this, intent);
+        capturing = true;
+        status.setText("正在启动采集…");
+    }
+
     private void configureMode() {
         modeGroup.check(R.id.modeAdb);
         modeGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
@@ -316,10 +323,18 @@ public final class MainActivity extends AppCompatActivity {
             startService(new Intent(this, LogCaptureService.class).setAction(LogCaptureService.ACTION_STOP));
             return;
         }
-        Intent intent = buildCaptureIntent(uiMode);
-        ContextCompat.startForegroundService(this, intent);
-        capturing = true;
-        status.setText("正在启动采集…");
+        android.os.StatFs stat = new android.os.StatFs(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS).getAbsolutePath());
+        long freeBytes = stat.getAvailableBytes();
+        if (freeBytes < 100L * 1024L * 1024L) {
+            new AlertDialog.Builder(this)
+                    .setTitle("存储空间不足")
+                    .setMessage("当前应用可用空间约 " + formatBytes(freeBytes) + "，持续采集可能很快中断。建议先清理旧采集，再开始。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("仍然开始", (dialog, which) -> startCaptureService())
+                    .show();
+            return;
+        }
+        startCaptureService();
         updateCaptureButton();
     }
 
