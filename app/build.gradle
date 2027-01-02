@@ -12,7 +12,7 @@ android {
         minSdk 23
         targetSdk 35
         versionCode 65
-        versionName '6.0.0'
+        versionName '6.5.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -60,3 +60,4 @@ dependencies {
     implementation 'com.flyfishxu:kadb-mdns:2.2.0'
     testImplementation 'junit:junit:4.13.2'
 }
+
