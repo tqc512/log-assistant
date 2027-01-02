@@ -33,6 +33,8 @@ public final class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.btnProjectRepository).setOnClickListener(v -> openUrl(PROJECT_URL));
         findViewById(R.id.btnLicense).setOnClickListener(v -> openUrl(LICENSE_URL));
         findViewById(R.id.btnDiagnostics).setOnClickListener(v -> startActivity(new Intent(this, DiagnosticsActivity.class)));
+        android.widget.TextView themeButton = findViewById(R.id.btnThemeToggle);
+        themeButton.setText(ThemePreference.isDark(this) ? "切换为浅色界面" : "切换为深色界面");
         findViewById(R.id.btnThemeToggle).setOnClickListener(v -> {
             boolean dark = ThemePreference.toggle(this);
             Toast.makeText(this, dark ? "已切换为深色界面" : "已切换为浅色界面", Toast.LENGTH_SHORT).show();

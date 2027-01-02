@@ -13,6 +13,7 @@ import androidx.core.view.WindowCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.logassistant.app.R;
+import com.logassistant.app.data.ThemePreference;
 import com.logassistant.app.data.CaptureHistory;
 
 import java.io.File;
@@ -29,6 +30,7 @@ public final class CaptureReportActivity extends AppCompatActivity {
     private CaptureHistory.Entry latest;
 
     @Override protected void onCreate(Bundle state) {
+        ThemePreference.apply(this);
         super.onCreate(state);
         setContentView(R.layout.activity_capture_report);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);

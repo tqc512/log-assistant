@@ -16,6 +16,7 @@ import android.net.Uri;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.logassistant.app.R;
+import com.logassistant.app.data.ThemePreference;
 import com.logassistant.app.data.ShizukuCommandExecutor;
 import com.logassistant.app.data.WirelessAdbCommandExecutor;
 import androidx.core.view.WindowCompat;
@@ -56,6 +57,7 @@ public final class OnboardingActivity extends AppCompatActivity {
             });
 
     @Override protected void onCreate(Bundle state) {
+        ThemePreference.apply(this);
         super.onCreate(state);
         setContentView(R.layout.activity_onboarding);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);

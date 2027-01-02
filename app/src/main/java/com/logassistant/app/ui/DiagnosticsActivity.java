@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 
 import com.logassistant.app.R;
+import com.logassistant.app.data.ThemePreference;
 import com.logassistant.app.data.CaptureHistory;
 import com.logassistant.app.data.RootCommandExecutor;
 import com.logassistant.app.data.ShizukuCommandExecutor;
@@ -32,6 +33,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
     private TextView recentSummary;
 
     @Override protected void onCreate(Bundle state) {
+        ThemePreference.apply(this);
         super.onCreate(state);
         setContentView(R.layout.activity_diagnostics);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
