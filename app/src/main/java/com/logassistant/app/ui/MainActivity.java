@@ -92,10 +92,7 @@ public final class MainActivity extends PredictiveBackActivity {
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (WirelessAdbPairingService.ACTION_STATUS_CHANGED.equals(intent.getAction())) {
-                if (!rootMode && connection != null) {
-                    connection.setText("● 无线 ADB 已连接，采集会直接使用 adbd shell");
-                    connection.setTextColor(ContextCompat.getColor(MainActivity.this, R.color.brand_primary));
-                }
+                updateConnectionStatus();
                 return;
             }
             if (!LogCaptureService.ACTION_STATUS.equals(intent.getAction())) return;
@@ -185,14 +182,7 @@ public final class MainActivity extends PredictiveBackActivity {
             if (!isChecked) return;
             rootMode = checkedId == R.id.modeRoot;
             if (rootMode) checkRootAsync();
-            else {
-                connection.setText(WirelessAdbCommandExecutor.isConfigured(this)
-                        ? "● 无线 ADB 已连接，采集会直接使用 adbd shell"
-                        : (ShizukuCommandExecutor.isReady()
-                        ? "● Shizuku 已授权，采集会使用 UID 2000 shell"
-                        : "● 尚未建立 ADB / Shizuku shell 通道"));
-                connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
-            }
+            else updateConnectionStatus();
         });
     }
 
@@ -340,6 +330,18 @@ public final class MainActivity extends PredictiveBackActivity {
                     connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
                 }))
                 .show();
+    }
+
+    private void updateConnectionStatus() {
+        if (connection == null || rootMode) return;
+        if (WirelessAdbCommandExecutor.isConfigured(this)) {
+            connection.setText("● 无线 ADB 已连接，采集会直接使用 adbd shell");
+        } else if (ShizukuCommandExecutor.isReady()) {
+            connection.setText("● Shizuku 已授权，采集会使用 UID 2000 shell");
+        } else {
+            connection.setText("● 尚未建立 ADB / Shizuku shell 通道");
+        }
+        connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
     }
 
     private void toggleCapture() {
@@ -580,10 +582,7 @@ public final class MainActivity extends PredictiveBackActivity {
         IntentFilter filter = new IntentFilter(LogCaptureService.ACTION_STATUS);
         filter.addAction(WirelessAdbPairingService.ACTION_STATUS_CHANGED);
         ContextCompat.registerReceiver(this, statusReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
-        if (!rootMode && WirelessAdbCommandExecutor.isConfigured(this)) {
-            connection.setText("● 无线 ADB 已连接，采集会直接使用 adbd shell");
-            connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
-        }
+        updateConnectionStatus();
     }
 
     @Override protected void onStop() {

@@ -83,7 +83,7 @@ public final class DiagnosticsActivity extends PredictiveBackActivity {
                 try { appVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
                 deviceSummary.setText("日志助手 " + appVersion + "\nAndroid " + Build.VERSION.RELEASE + " · API " + Build.VERSION.SDK_INT +
                         "\n应用最低支持 API 23，当前构建目标 API 35。采集能力会按系统版本和厂商策略自动降级。");
-                channelSummary.setText("无线 ADB：" + (wireless ? "已配置" : "未配置") +
+                channelSummary.setText("无线 ADB：" + (wireless ? "已连接" : "未连接") +
                         "\nShizuku：" + (shizuku ? "已授权" : "未授权") +
                         "\nRoot：" + (root ? "已获得 su" : "未获得 su"));
                 int completeCount = 0;
