@@ -3,6 +3,7 @@ package com.logassistant.app.ui;
 import android.content.Intent;
 import android.content.ClipData;
 import android.os.Build;
+import android.os.StatFs;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -78,8 +79,11 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 int completeCount = 0;
                 for (CaptureHistory.Entry entry : entries) if (entry.isComplete()) completeCount++;
                 String refreshedAt = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date());
+                StatFs stat = new StatFs(getFilesDir().getAbsolutePath());
+                long freeBytes = stat.getAvailableBytes();
                 storageSummary.setText("共 " + entries.size() + " 次采集 · 占用 " + formatBytes(bytes) +
                         "\n已完成 " + completeCount + " 次 · 未完成 " + (entries.size() - completeCount) + " 次" +
+                        "\n应用可用空间：" + formatBytes(freeBytes) +
                         "\n本次扫描：" + refreshedAt +
                         "\n清理操作只会删除带有 COMPLETE.txt 的完整目录。");
                 if (entries.isEmpty()) latestSummary.setText("还没有采集记录");
