@@ -131,6 +131,8 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                         : (ShizukuCommandExecutor.isReady() ? new ShizukuCommandExecutor() : new ShellCommandExecutor(false));
             }
             String report = CapabilityProbe.run(executor, root);
+            java.io.File reportFile = saveCapabilityReport(report);
+            String savedPath = reportFile == null ? "未保存到文件" : reportFile.getAbsolutePath();
             runOnUiThread(() -> {
                 if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
                 lastCapabilityReport = report;
@@ -141,7 +143,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 output.setTextSize(12);
                 new AlertDialog.Builder(this)
                         .setTitle("ADB 能力探测结果")
-                        .setMessage("结果来自当前授权通道，只读执行，不会修改系统。")
+                        .setMessage("结果来自当前授权通道，只读执行，不会修改系统。\n已保存：" + savedPath)
                         .setView(output)
                         .setNeutralButton("复制", (dialog, which) -> {
                             android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -159,6 +161,21 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                         .show();
             });
         });
+    }
+
+    private java.io.File saveCapabilityReport(String report) {
+        try {
+            java.io.File directory = new java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "diagnostics");
+            if (!directory.exists() && !directory.mkdirs()) return null;
+            String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(new java.util.Date());
+            java.io.File file = new java.io.File(directory, "adb-capability-" + stamp + ".txt");
+            try (java.io.FileOutputStream output = new java.io.FileOutputStream(file)) {
+                output.write(report.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            return file;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private void confirmClearCompleted() {
