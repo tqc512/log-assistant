@@ -6,6 +6,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
+import android.util.Log;
 
 /** One-shot, user-visible scheduling. Repeating schedules can be added without changing capture code. */
 public final class ScheduleReceiver extends BroadcastReceiver {
@@ -24,6 +27,11 @@ public final class ScheduleReceiver extends BroadcastReceiver {
 
     @Override public void onReceive(Context context, Intent intent) {
         if (!ACTION_SCHEDULE.equals(intent.getAction())) return;
+        StatFs stat = new StatFs(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS).getAbsolutePath());
+        if (stat.getAvailableBytes() < 100L * 1024L * 1024L) {
+            Log.w("LogAssistant", "scheduled capture skipped because available storage is below 100 MB");
+            return;
+        }
         Intent start = new Intent(context, LogCaptureService.class).setAction(LogCaptureService.ACTION_START);
         if (intent.getExtras() != null) start.putExtras(intent.getExtras());
         if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(start);
