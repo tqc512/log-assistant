@@ -468,6 +468,9 @@ public final class MainActivity extends AppCompatActivity {
             try {
                 File shareDir = new File(getCacheDir(), "shared");
                 if (!shareDir.exists()) shareDir.mkdirs();
+                File[] oldArchives = shareDir.listFiles((dir, name) -> name.endsWith(".zip"));
+                long cutoff = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L;
+                if (oldArchives != null) for (File old : oldArchives) if (old.lastModified() < cutoff) old.delete();
                 File archive = ArchiveUtils.zip(latest, new File(shareDir, latest.getName() + ".zip"));
                 Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", archive);
                 runOnUiThread(() -> {
