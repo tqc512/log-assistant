@@ -16,6 +16,9 @@ import androidx.core.view.WindowCompat;
 import com.logassistant.app.R;
 import com.logassistant.app.data.ThemePreference;
 import com.logassistant.app.data.CaptureHistory;
+import com.logassistant.app.data.CapabilityProbe;
+import com.logassistant.app.data.CommandExecutor;
+import com.logassistant.app.data.ShellCommandExecutor;
 import com.logassistant.app.data.RootCommandExecutor;
 import com.logassistant.app.data.ShizukuCommandExecutor;
 import com.logassistant.app.data.WirelessAdbCommandExecutor;
@@ -49,6 +52,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         findViewById(R.id.btnClearCompleted).setOnClickListener(v -> confirmClearCompleted());
         findViewById(R.id.btnOpenCaptureReport).setOnClickListener(v -> startActivity(new Intent(this, CaptureReportActivity.class)));
         findViewById(R.id.btnShareDiagnostics).setOnClickListener(v -> shareDiagnostics());
+        findViewById(R.id.btnProbeCapabilities).setOnClickListener(v -> probeCapabilities());
         refresh();
     }
 
@@ -110,6 +114,35 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                     }
                     recentSummary.setText(list.toString().trim());
                 }
+            });
+        });
+    }
+
+    private void probeCapabilities() {
+        Toast.makeText(this, "正在运行只读能力探测…", Toast.LENGTH_SHORT).show();
+        background.submit(() -> {
+            CommandExecutor executor;
+            boolean root = new RootCommandExecutor().hasRoot();
+            if (root) executor = new RootCommandExecutor();
+            else {
+                CommandExecutor wirelessExecutor = WirelessAdbCommandExecutor.createIfConfigured(this);
+                executor = wirelessExecutor != null ? wirelessExecutor
+                        : (ShizukuCommandExecutor.isReady() ? new ShizukuCommandExecutor() : new ShellCommandExecutor(false));
+            }
+            String report = CapabilityProbe.run(executor, root);
+            runOnUiThread(() -> {
+                if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+                TextView output = new TextView(this);
+                output.setText(report);
+                output.setTextIsSelectable(true);
+                output.setPadding(32, 24, 32, 24);
+                output.setTextSize(12);
+                new AlertDialog.Builder(this)
+                        .setTitle("ADB 能力探测结果")
+                        .setMessage("结果来自当前授权通道，只读执行，不会修改系统。")
+                        .setView(output)
+                        .setPositiveButton("关闭", null)
+                        .show();
             });
         });
     }
