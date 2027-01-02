@@ -26,6 +26,7 @@ public final class CapabilityProbe {
         }
         report.append("\n说明\n");
         report.append("1. logcat 缓冲区大小由 ROM 决定，-g 的结果是本机上限。\n");
+        report.append("4. Android 11 及以上可尝试无线调试，Android 6–10 主要依赖 USB ADB 或 Shizuku。\n");
         report.append("2. shell 能看到的日志受 Android 版本、SELinux、厂商策略和应用 debuggable 状态影响。\n");
         report.append("3. 应用私有文件、加密数据和其他 UID 的受保护日志不会被伪造为可读。\n");
         return report.toString();
