@@ -481,6 +481,7 @@ public final class MainActivity extends AppCompatActivity {
                     Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip")
                             .putExtra(Intent.EXTRA_STREAM, uri)
                             .putExtra(Intent.EXTRA_SUBJECT, "日志助手采集 " + latest.getName())
+                            .putExtra(Intent.EXTRA_TEXT, "日志助手采集压缩包\n目录：" + latest.getName() + "\n请在分享前确认其中没有不希望外传的隐私信息。")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     Toast.makeText(this, "压缩完成：" + formatBytes(archive.length()), Toast.LENGTH_SHORT).show();
                     startActivity(Intent.createChooser(send, "分享日志压缩包"));
