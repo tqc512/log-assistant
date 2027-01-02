@@ -81,9 +81,11 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 if (entries.isEmpty()) latestSummary.setText("还没有采集记录");
                 else {
                     CaptureHistory.Entry latest = entries.get(0);
+                    java.io.File largest = largestFile(latest.getDirectory());
                     latestSummary.setText("最新目录：" + latest.getDirectory().getName() +
                             "\n状态：" + (latest.isComplete() ? "已完成" : "进行中或未完成") +
-                            " · 大小 " + formatBytes(latest.getBytes()));
+                            " · 大小 " + formatBytes(latest.getBytes()) +
+                            (largest == null ? "" : "\n最大文件：" + largest.getName() + " · " + formatBytes(largest.length())));
                 }
                 if (entries.isEmpty()) {
                     recentSummary.setText("还没有更多记录");
@@ -136,5 +138,16 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         if (bytes < 1024) return bytes + " B";
         if (bytes < 1024 * 1024) return String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0);
         return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    private static java.io.File largestFile(java.io.File directory) {
+        java.io.File result = null;
+        java.io.File[] children = directory.listFiles();
+        if (children == null) return null;
+        for (java.io.File child : children) {
+            java.io.File candidate = child.isDirectory() ? largestFile(child) : child;
+            if (candidate != null && (result == null || candidate.length() > result.length())) result = candidate;
+        }
+        return result;
     }
 }
