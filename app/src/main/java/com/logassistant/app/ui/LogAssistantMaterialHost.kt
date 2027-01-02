@@ -138,7 +138,7 @@ fun LogAssistantMaterialHost(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .height(96.dp),
-                    containerColor = LogAssistantColors.surface,
+                    containerColor = Color(0xFFE9EEFF),
                     tonalElevation = 4.dp,
                     windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                 ) {
