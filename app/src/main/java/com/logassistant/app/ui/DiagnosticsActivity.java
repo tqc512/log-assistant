@@ -27,6 +27,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
     private TextView channelSummary;
     private TextView storageSummary;
     private TextView latestSummary;
+    private TextView recentSummary;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -38,6 +39,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         channelSummary = findViewById(R.id.txtChannelSummary);
         storageSummary = findViewById(R.id.txtStorageSummary);
         latestSummary = findViewById(R.id.txtLatestSummary);
+        recentSummary = findViewById(R.id.txtRecentSummary);
         findViewById(R.id.btnRefreshDiagnostics).setOnClickListener(v -> refresh());
         findViewById(R.id.btnClearCompleted).setOnClickListener(v -> confirmClearCompleted());
         findViewById(R.id.btnOpenCaptureReport).setOnClickListener(v -> startActivity(new Intent(this, CaptureReportActivity.class)));
@@ -54,6 +56,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         channelSummary.setText("正在检查授权通道…");
         storageSummary.setText("正在统计采集目录…");
         latestSummary.setText("正在读取最新采集…");
+        recentSummary.setText("正在读取最近记录…");
         background.submit(() -> {
             List<CaptureHistory.Entry> entries = CaptureHistory.list(this);
             long bytes = CaptureHistory.totalBytes(this);
@@ -75,6 +78,19 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                     latestSummary.setText("最新目录：" + latest.getDirectory().getName() +
                             "\n状态：" + (latest.isComplete() ? "已完成" : "进行中或未完成") +
                             " · 大小 " + formatBytes(latest.getBytes()));
+                }
+                if (entries.isEmpty()) {
+                    recentSummary.setText("还没有更多记录");
+                } else {
+                    StringBuilder list = new StringBuilder("最近记录\n");
+                    int limit = Math.min(5, entries.size());
+                    for (int i = 0; i < limit; i++) {
+                        CaptureHistory.Entry entry = entries.get(i);
+                        list.append(i + 1).append(". ").append(entry.getDirectory().getName())
+                                .append(" · ").append(entry.isComplete() ? "已完成" : "未完成")
+                                .append(" · ").append(formatBytes(entry.getBytes())).append('\n');
+                    }
+                    recentSummary.setText(list.toString().trim());
                 }
             });
         });
