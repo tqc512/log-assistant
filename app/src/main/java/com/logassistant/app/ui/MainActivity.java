@@ -31,6 +31,8 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.logassistant.app.R;
 import com.logassistant.app.data.AppRepository;
+import com.logassistant.app.data.CaptureHistory;
+import com.logassistant.app.data.CaptureProfileStore;
 import com.logassistant.app.data.RootCommandExecutor;
 import com.logassistant.app.data.ShizukuCommandExecutor;
 import com.logassistant.app.data.WirelessAdbCommandExecutor;
@@ -73,6 +75,7 @@ public final class MainActivity extends AppCompatActivity {
     private TextView status;
     private TextView path;
     private TextView selectedAppsText;
+    private TextView recentSummary;
     private MaterialButtonToggleGroup modeGroup;
     private View pastPanel;
     private View futurePanel;
@@ -82,6 +85,7 @@ public final class MainActivity extends AppCompatActivity {
     private int pastHours = 1;
     private boolean pastInfinite;
     private boolean durationDialogShowing;
+    private CaptureProfileStore.Profile savedProfile;
     private final BroadcastReceiver statusReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (WirelessAdbPairingService.ACTION_STATUS_CHANGED.equals(intent.getAction())) {
@@ -100,12 +104,14 @@ public final class MainActivity extends AppCompatActivity {
             path.setVisibility(directory == null || directory.isEmpty() ? View.GONE : View.VISIBLE);
             capturing = message != null && (message.startsWith("正在") || message.contains("准备"));
             updateCaptureButton();
+            if ("采集完成".equals(message) || (message != null && message.startsWith("采集失败"))) refreshRecentCaptureSummary();
         }
     };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        savedProfile = CaptureProfileStore.load(this);
         if (!prefs.getBoolean(KEY_DONE, false)) {
             startActivity(new Intent(this, OnboardingActivity.class));
             finish();
@@ -114,14 +120,16 @@ public final class MainActivity extends AppCompatActivity {
         contentRoot = getLayoutInflater().inflate(R.layout.activity_main, null, false);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         SystemBars.install(contentRoot);
-        setContentView(LogAssistantMaterialHostKt.createLogAssistantMaterialView(this, contentRoot, 0, index -> {
+        setContentView(LogAssistantMaterialHostKt.createLogAssistantMaterialView(this, contentRoot, savedProfile.modeIndex, index -> {
             onMaterialModeSelected(index);
             return kotlin.Unit.INSTANCE;
         }));
         bindViews(contentRoot);
+        selectedPackages.addAll(savedProfile.packageNames);
         configureMode();
         configurePresets();
         loadApps();
+        refreshRecentCaptureSummary();
         requestNotificationPermissionIfNeeded();
     }
 
@@ -137,6 +145,7 @@ public final class MainActivity extends AppCompatActivity {
         status = root.findViewById(R.id.txtStatus);
         path = root.findViewById(R.id.txtPath);
         selectedAppsText = root.findViewById(R.id.txtSelectedApps);
+        recentSummary = root.findViewById(R.id.txtRecentSummary);
         modeGroup = root.findViewById(R.id.modeGroup);
         pastPanel = root.findViewById(R.id.pastPanel);
         futurePanel = root.findViewById(R.id.futurePanel);
@@ -149,6 +158,7 @@ public final class MainActivity extends AppCompatActivity {
         root.findViewById(R.id.btnSchedule).setOnClickListener(v -> scheduleCapture());
         root.findViewById(R.id.btnWirelessHelp).setOnClickListener(v -> showWirelessGuide());
         root.findViewById(R.id.btnShare).setOnClickListener(v -> shareLatest());
+        root.findViewById(R.id.btnRefreshHistory).setOnClickListener(v -> refreshRecentCaptureSummary());
     }
 
     private void onMaterialModeSelected(int index) {
@@ -175,6 +185,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void configurePresets() {
+        CaptureProfileStore.Profile initialProfile = savedProfile;
         captureModeSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("过去", "未来", "现在")));
         pastRangeSeekBar.setMax(25);
         pastRangeSeekBar.setProgress(1);
@@ -183,21 +194,31 @@ public final class MainActivity extends AppCompatActivity {
         pastRangeSeekBar.setOnLongClickListener(v -> { showPastHoursDialog(); return true; });
         pastRangeLabel.setOnLongClickListener(v -> { showPastHoursDialog(); return true; });
         futureDurationSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, Arrays.asList("持续 30 分钟", "持续 1 小时", "持续 2 小时", "持续 6 小时", "持续到手动停止（最长 24 小时）", "自定义时长")));
-        futureDurationSpinner.setSelection(0);
+        futureDurationSpinner.setSelection(Math.min(initialProfile.futureDurationPosition, 5));
         futureDurationSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
                 if (position == 5 && !durationDialogShowing) {
                     durationDialogShowing = true;
                     showCustomDurationDialog(() -> durationDialogShowing = false);
                 }
+                saveProfile();
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
         });
         List<String> labels = new ArrayList<>();
         for (LogPreset preset : LogPreset.values()) labels.add(preset.getTitle() + "  ·  " + preset.getDescription());
         presetSpinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
-        presetSpinner.setSelection(0);
-        setCaptureMode(CaptureMode.HISTORY);
+        presetSpinner.setSelection(Math.min(initialProfile.presetPosition, Math.max(0, labels.size() - 1)));
+        presetSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { saveProfile(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        pastHours = initialProfile.pastHours;
+        pastInfinite = initialProfile.pastInfinite;
+        pastRangeSeekBar.setProgress(pastInfinite ? 25 : Math.min(24, pastHours));
+        pastRangeLabel.setText(pastInfinite ? "无限" : pastHours + " 小时");
+        customFutureMinutes = initialProfile.customFutureMinutes;
+        setCaptureMode(initialProfile.modeIndex == 0 ? CaptureMode.HISTORY : initialProfile.modeIndex == 1 ? CaptureMode.CONTINUOUS : CaptureMode.INSTANT);
     }
 
     private void updatePastRange(int progress) {
@@ -209,6 +230,7 @@ public final class MainActivity extends AppCompatActivity {
         pastInfinite = false;
         pastHours = Math.max(1, progress);
         pastRangeLabel.setText(pastHours + " 小时");
+        saveProfile();
     }
 
     private void showPastHoursDialog() {
@@ -224,6 +246,7 @@ public final class MainActivity extends AppCompatActivity {
                 pastInfinite = false;
                 pastRangeLabel.setText(value + " 小时");
                 pastRangeSeekBar.setProgress(Math.min(24, value));
+                saveProfile();
             } catch (NumberFormatException ignored) { }
         }).show();
     }
@@ -239,6 +262,7 @@ public final class MainActivity extends AppCompatActivity {
         futurePanel.setVisibility(mode == CaptureMode.CONTINUOUS ? View.VISIBLE : View.GONE);
         nowPanel.setVisibility(mode == CaptureMode.INSTANT ? View.VISIBLE : View.GONE);
         captureModeSpinner.setSelection(mode == CaptureMode.HISTORY ? 0 : mode == CaptureMode.CONTINUOUS ? 1 : 2);
+        saveProfile();
     }
 
     private void loadApps() {
@@ -348,6 +372,39 @@ public final class MainActivity extends AppCompatActivity {
             appScopeButton.setText("已选 " + selectedPackages.size() + " 个应用");
             selectedAppsText.setText("已选择 " + selectedPackages.size() + " 个应用，将分别采集进程日志");
         }
+        saveProfile();
+    }
+
+    private void saveProfile() {
+        if (savedProfile == null || presetSpinner == null || futureDurationSpinner == null) return;
+        int mode = uiMode == CaptureMode.HISTORY ? 0 : uiMode == CaptureMode.CONTINUOUS ? 1 : 2;
+        savedProfile = new CaptureProfileStore.Profile(
+                mode,
+                Math.max(0, presetSpinner.getSelectedItemPosition()),
+                Math.max(0, futureDurationSpinner.getSelectedItemPosition()),
+                customFutureMinutes,
+                pastHours,
+                pastInfinite,
+                selectedPackages
+        );
+        CaptureProfileStore.save(this, savedProfile);
+    }
+
+    private void refreshRecentCaptureSummary() {
+        if (recentSummary == null) return;
+        background.submit(() -> {
+            List<CaptureHistory.Entry> entries = CaptureHistory.list(this);
+            runOnUiThread(() -> {
+                if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+                if (entries.isEmpty()) {
+                    recentSummary.setText("还没有采集记录");
+                    return;
+                }
+                CaptureHistory.Entry latest = entries.get(0);
+                String state = latest.isComplete() ? "已完成" : "进行中或未完成";
+                recentSummary.setText("共 " + entries.size() + " 次 · 最新 " + latest.getDirectory().getName() + " · " + state + " · " + formatBytes(latest.getBytes()));
+            });
+        });
     }
 
     private void scheduleCapture() {
@@ -450,6 +507,7 @@ public final class MainActivity extends AppCompatActivity {
 
     @Override protected void onStop() {
         try { unregisterReceiver(statusReceiver); } catch (IllegalArgumentException ignored) { }
+        saveProfile();
         super.onStop();
     }
 

@@ -84,6 +84,13 @@
                     <TextView android:id="@+id/txtPath" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#5F6368" android:textSize="10sp" android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Large" app:cardElevation="0dp" app:strokeColor="@color/brand_surface_variant" app:strokeWidth="1dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="最近采集" android:textSize="15sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/txtRecentSummary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="还没有采集记录" android:textColor="#5F6368" android:textSize="12sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnRefreshHistory" style="@style/Widget.LogAssistant.Button.Text" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginTop="2dp" android:paddingLeft="0dp" android:paddingRight="8dp" android:text="刷新记录" android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
             <Space android:layout_width="match_parent" android:layout_height="480dp" />
         </LinearLayout>
     </com.logassistant.app.ui.SpringScrollView>
