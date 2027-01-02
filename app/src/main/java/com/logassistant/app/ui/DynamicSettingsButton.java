@@ -42,7 +42,7 @@ public final class DynamicSettingsButton extends AppCompatImageButton {
         density = getResources().getDisplayMetrics().density;
         setBackgroundColor(Color.TRANSPARENT);
         setScaleType(ScaleType.CENTER_INSIDE);
-        setPadding(dp(8), dp(8), dp(8), dp(8));
+        setPadding(dp(5), dp(5), dp(5), dp(5));
         setContentDescription(getContentDescription() == null ? "设置" : getContentDescription());
         setImageTintList(ColorStateList.valueOf(getResources().getColor(R.color.brand_primary, getContext().getTheme())));
         shapePaint.setColor(getResources().getColor(R.color.brand_primary_container, getContext().getTheme()));
@@ -71,10 +71,19 @@ public final class DynamicSettingsButton extends AppCompatImageButton {
         super.onDetachedFromWindow();
     }
 
+    @Override public boolean performClick() {
+        if (animator.isStarted()) {
+            animator.cancel();
+            progress = 0f;
+            animator.start();
+        }
+        return super.performClick();
+    }
+
     @Override protected void onDraw(Canvas canvas) {
         float centerX = getWidth() / 2f;
         float centerY = getHeight() / 2f;
-        float radius = Math.min(getWidth(), getHeight()) * 0.43f;
+        float radius = Math.min(getWidth(), getHeight()) * 0.45f;
         drawMorphingShape(canvas, centerX, centerY, radius, progress);
         canvas.save();
         canvas.rotate(progress * 360f, centerX, centerY);

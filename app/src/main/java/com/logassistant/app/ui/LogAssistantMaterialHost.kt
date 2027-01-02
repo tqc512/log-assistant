@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
@@ -34,7 +35,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -63,6 +66,7 @@ import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
+import kotlinx.coroutines.launch
 
 private val LogAssistantColors = lightColorScheme(
     primary = Color(0xFF2457D6),
@@ -87,6 +91,7 @@ private data class MaterialMode(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val unselectedPolygon: RoundedPolygon,
     val selectedPolygon: RoundedPolygon,
+    val shapeCycle: List<RoundedPolygon>,
     val indicatorWidth: Dp,
     val indicatorHeight: Dp
 )
@@ -100,10 +105,16 @@ fun LogAssistantMaterialHost(
 ) {
     var activeIndex by remember { mutableIntStateOf(selectedIndex.coerceIn(0, 2)) }
     val modes = remember {
+        val cycle = listOf(
+            MaterialShapes.Circle,
+            MaterialShapes.Cookie6Sided,
+            MaterialShapes.Pentagon,
+            MaterialShapes.Sunny
+        )
         listOf(
-            MaterialMode("过去", Icons.Default.History, MaterialShapes.Cookie6Sided, MaterialShapes.Circle, 56.dp, 48.dp),
-            MaterialMode("未来", Icons.Default.Schedule, MaterialShapes.Pentagon, MaterialShapes.Circle, 56.dp, 48.dp),
-            MaterialMode("现在", Icons.Default.Bolt, MaterialShapes.Oval, MaterialShapes.Circle, 56.dp, 48.dp)
+            MaterialMode("过去", Icons.Default.History, MaterialShapes.Cookie6Sided, MaterialShapes.Circle, cycle, 64.dp, 56.dp),
+            MaterialMode("未来", Icons.Default.Schedule, MaterialShapes.Pentagon, MaterialShapes.Circle, cycle, 64.dp, 56.dp),
+            MaterialMode("现在", Icons.Default.Bolt, MaterialShapes.Oval, MaterialShapes.Circle, cycle, 64.dp, 56.dp)
         )
     }
 
@@ -122,12 +133,12 @@ fun LogAssistantMaterialHost(
             containerColor = LogAssistantColors.background,
             bottomBar = {
                 NavigationBar(
-                    modifier = Modifier.height(96.dp),
+                    modifier = Modifier.height(84.dp),
                     containerColor = LogAssistantColors.surface,
                     tonalElevation = 3.dp
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(96.dp),
+                        modifier = Modifier.fillMaxWidth().height(84.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -167,7 +178,12 @@ private fun ExpressiveNavigationItem(
     onClick: () -> Unit
 ) {
     val view = LocalView.current
+    val scope = rememberCoroutineScope()
     var rotationTarget by remember { mutableFloatStateOf(0f) }
+    var shapeIndex by remember { mutableIntStateOf(0) }
+    var morphFrom by remember { mutableStateOf(mode.shapeCycle[0]) }
+    var morphTo by remember { mutableStateOf(mode.shapeCycle[0]) }
+    val shapeProgress = remember { Animatable(1f) }
     val iconRotation by animateFloatAsState(
         targetValue = rotationTarget,
         animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
@@ -178,13 +194,11 @@ private fun ExpressiveNavigationItem(
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "modeIndicatorScale"
     )
-    val shapeProgress by animateFloatAsState(
-        targetValue = if (selected) 1f else 0f,
-        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-        label = "modeShapeMorph"
+    val shape = MorphIndicatorShape(
+        Morph(morphFrom, morphTo),
+        shapeProgress.value,
+        iconRotation / 360f
     )
-    val morph = remember(mode) { Morph(mode.unselectedPolygon, mode.selectedPolygon) }
-    val shape = MorphIndicatorShape(morph, shapeProgress, iconRotation / 360f)
     Column(
         modifier = Modifier
             .fillMaxHeight()
@@ -198,6 +212,17 @@ private fun ExpressiveNavigationItem(
                         view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     }
                     rotationTarget += 360f
+                    val nextIndex = (shapeIndex + 1) % mode.shapeCycle.size
+                    morphFrom = mode.shapeCycle[shapeIndex]
+                    morphTo = mode.shapeCycle[nextIndex]
+                    shapeIndex = nextIndex
+                    scope.launch {
+                        shapeProgress.snapTo(0f)
+                        shapeProgress.animateTo(
+                            1f,
+                            animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing)
+                        )
+                    }
                     onClick()
                 }
             )
@@ -227,15 +252,10 @@ private fun ExpressiveNavigationItem(
                 contentDescription = mode.label,
                 tint = if (selected) LogAssistantColors.onPrimaryContainer else LogAssistantColors.onSurfaceVariant,
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(36.dp)
                     .graphicsLayer { rotationZ = iconRotation }
             )
         }
-        Text(
-            text = mode.label,
-            color = if (selected) LogAssistantColors.onSurface else LogAssistantColors.onSurfaceVariant,
-            style = MaterialTheme.typography.labelLarge
-        )
     }
 }
 
