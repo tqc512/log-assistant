@@ -36,7 +36,11 @@ public final class CapabilityProbe {
             CommandResult result = executor.execute(command, 5000);
             report.append("[ ").append(result.isSuccess() ? "OK" : "FAIL").append(" ] ").append(label).append(" exit=").append(result.getExitCode()).append('\n');
             String output = result.getStdout().trim();
-            if (!output.isEmpty()) report.append(output, 0, Math.min(output.length(), 4000)).append('\n');
+            if (!output.isEmpty()) {
+                int limit = Math.min(output.length(), 4000);
+                report.append(output, 0, limit).append('\n');
+                if (output.length() > limit) report.append("提示：该项目输出过长，已截断显示。\n");
+            }
             if (!result.getStderr().isBlank()) report.append("stderr: ").append(result.getStderr().trim()).append('\n');
         } catch (Exception error) {
             report.append("[ ERROR ] ").append(label).append(' ').append(error.getMessage()).append('\n');
