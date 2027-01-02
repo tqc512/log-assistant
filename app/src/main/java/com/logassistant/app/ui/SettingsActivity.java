@@ -10,6 +10,7 @@ import androidx.core.view.WindowCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.logassistant.app.R;
+import com.logassistant.app.data.ThemePreference;
 
 /** Material 3 second-level settings page for project metadata and open-source notices. */
 public final class SettingsActivity extends AppCompatActivity {
@@ -21,6 +22,7 @@ public final class SettingsActivity extends AppCompatActivity {
     private static final String MATERIAL3_URL = "https://developer.android.com/develop/ui/compose/designsystems/material3";
 
     @Override protected void onCreate(Bundle state) {
+        ThemePreference.apply(this);
         super.onCreate(state);
         setContentView(R.layout.activity_settings);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -31,6 +33,11 @@ public final class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.btnProjectRepository).setOnClickListener(v -> openUrl(PROJECT_URL));
         findViewById(R.id.btnLicense).setOnClickListener(v -> openUrl(LICENSE_URL));
         findViewById(R.id.btnDiagnostics).setOnClickListener(v -> startActivity(new Intent(this, DiagnosticsActivity.class)));
+        findViewById(R.id.btnThemeToggle).setOnClickListener(v -> {
+            boolean dark = ThemePreference.toggle(this);
+            Toast.makeText(this, dark ? "已切换为深色界面" : "已切换为浅色界面", Toast.LENGTH_SHORT).show();
+            recreate();
+        });
         findViewById(R.id.btnKadb).setOnClickListener(v -> openUrl(KADB_URL));
         findViewById(R.id.btnKadbMdns).setOnClickListener(v -> openUrl(KADB_MDNS_URL));
         findViewById(R.id.btnShizuku).setOnClickListener(v -> openUrl(SHIZUKU_URL));

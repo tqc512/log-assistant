@@ -36,6 +36,7 @@ import com.logassistant.app.data.CaptureProfileStore;
 import com.logassistant.app.data.RootCommandExecutor;
 import com.logassistant.app.data.ShizukuCommandExecutor;
 import com.logassistant.app.data.WirelessAdbCommandExecutor;
+import com.logassistant.app.data.ThemePreference;
 import com.logassistant.app.domain.AppInfo;
 import com.logassistant.app.domain.CaptureOptions;
 import com.logassistant.app.domain.CaptureOptions.CaptureMode;
@@ -109,6 +110,7 @@ public final class MainActivity extends AppCompatActivity {
     };
 
     @Override protected void onCreate(Bundle state) {
+        ThemePreference.apply(this);
         super.onCreate(state);
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         savedProfile = CaptureProfileStore.load(this);

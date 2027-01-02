@@ -33,6 +33,8 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.toPath
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,6 +90,24 @@ private val LogAssistantColors = lightColorScheme(
     outline = Color(0xFF757780)
 )
 
+private val LogAssistantDarkColors = darkColorScheme(
+    primary = Color(0xFFB9C5FF),
+    onPrimary = Color(0xFF0A2E78),
+    primaryContainer = Color(0xFF29458F),
+    onPrimaryContainer = Color(0xFFDCE2FF),
+    secondary = Color(0xFF55DBC1),
+    onSecondary = Color(0xFF00382F),
+    secondaryContainer = Color(0xFF005044),
+    onSecondaryContainer = Color(0xFF72F8DB),
+    background = Color(0xFF111318),
+    onBackground = Color(0xFFE2E2E9),
+    surface = Color(0xFF111318),
+    onSurface = Color(0xFFE2E2E9),
+    surfaceVariant = Color(0xFF45464F),
+    onSurfaceVariant = Color(0xFFC5C6D0),
+    outline = Color(0xFF8F909A)
+)
+
 private data class MaterialMode(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -119,8 +139,9 @@ fun LogAssistantMaterialHost(
         )
     }
 
+    val colors = if (isSystemInDarkTheme()) LogAssistantDarkColors else LogAssistantColors
     MaterialTheme(
-        colorScheme = LogAssistantColors,
+        colorScheme = colors,
         shapes = Shapes(
             extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
             small = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
@@ -131,7 +152,7 @@ fun LogAssistantMaterialHost(
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = LogAssistantColors.background,
+            containerColor = colors.background,
             contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
             bottomBar = {
                 NavigationBar(
@@ -139,7 +160,7 @@ fun LogAssistantMaterialHost(
                         .fillMaxWidth()
                         .height(96.dp)
                         .navigationBarsPadding(),
-                    containerColor = Color(0xFFDCE5FF),
+                    containerColor = colors.surfaceVariant,
                     tonalElevation = 4.dp,
                     windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                 ) {
@@ -183,6 +204,7 @@ private fun ExpressiveNavigationItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     var rotationTarget by remember { mutableFloatStateOf(0f) }
@@ -246,7 +268,7 @@ private fun ExpressiveNavigationItem(
                 }
                 .then(
                     if (selected) {
-                        Modifier.background(LogAssistantColors.primaryContainer, shape)
+                        Modifier.background(colors.primaryContainer, shape)
                     } else {
                         Modifier
                     }
@@ -257,7 +279,7 @@ private fun ExpressiveNavigationItem(
             Icon(
                 imageVector = mode.icon,
                 contentDescription = mode.label,
-                tint = if (selected) LogAssistantColors.onPrimaryContainer else LogAssistantColors.onSurfaceVariant,
+                tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 modifier = Modifier
                     .size(36.dp)
                     .graphicsLayer { rotationZ = iconRotation }

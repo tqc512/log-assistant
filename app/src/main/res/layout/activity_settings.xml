@@ -8,10 +8,11 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="日志助手" android:textColor="@android:color/black" android:textSize="22sp" android:textStyle="bold" />
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="面向小白的 ADB、Root 和 Shizuku 日志采集工具" android:textColor="#5F6368" android:textSize="14sp" />
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="版本 5.9.0\n开源协议：AGPL-3.0-or-later" android:textColor="#45464F" android:textSize="13sp" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="版本 6.0.0\n开源协议：AGPL-3.0-or-later" android:textColor="?android:textColorSecondary" android:textSize="13sp" />
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnProjectRepository" style="@style/Widget.LogAssistant.Button.Outlined" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="12dp" android:text="打开 GitHub 项目" />
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnLicense" style="@style/Widget.LogAssistant.Button.Text" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginTop="2dp" android:text="查看 AGPL-3.0-or-later 协议" />
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnDiagnostics" style="@style/Widget.LogAssistant.Button.Outlined" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="打开能力与存储" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnThemeToggle" style="@style/Widget.LogAssistant.Button.Text" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginTop="2dp" android:text="切换浅色 / 深色界面" android:contentDescription="切换浅色或深色界面" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
