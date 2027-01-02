@@ -481,7 +481,7 @@ public final class MainActivity extends AppCompatActivity {
                     Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip")
                             .putExtra(Intent.EXTRA_STREAM, uri)
                             .putExtra(Intent.EXTRA_SUBJECT, "日志助手采集 " + latest.getName())
-                            .putExtra(Intent.EXTRA_TEXT, "日志助手采集压缩包\n目录：" + latest.getName() + "\n请在分享前确认其中没有不希望外传的隐私信息。")
+                            .putExtra(Intent.EXTRA_TEXT, "日志助手采集压缩包\n目录：" + latest.getName() + "\n生成时间：" + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date()) + "\n请在分享前确认其中没有不希望外传的隐私信息。")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     send.setClipData(android.content.ClipData.newRawUri("日志助手采集", uri));
                     Toast.makeText(this, "压缩完成：" + formatBytes(archive.length()), Toast.LENGTH_SHORT).show();
