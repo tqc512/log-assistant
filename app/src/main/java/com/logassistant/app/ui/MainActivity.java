@@ -116,24 +116,10 @@ public final class MainActivity extends AppCompatActivity {
         contentRoot = getLayoutInflater().inflate(R.layout.activity_main, null, false);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         SystemBars.install(contentRoot);
-        if (Build.VERSION.SDK_INT >= 24) {
-            setContentView(LogAssistantGlassHostKt.createLogAssistantGlassView(this, contentRoot, 0, index -> {
-                onGlassModeSelected(index);
-                return kotlin.Unit.INSTANCE;
-            }));
-        } else {
-            LiquidGlassBottomBar fallbackBar = new LiquidGlassBottomBar(this);
-            fallbackBar.setSelectedIndex(0);
-            fallbackBar.setOnModeSelectedListener(this::onGlassModeSelected);
-            float density = getResources().getDisplayMetrics().density;
-            android.widget.FrameLayout.LayoutParams fallbackParams = new android.widget.FrameLayout.LayoutParams(-1, (int) (56 * density));
-            fallbackParams.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
-            fallbackParams.leftMargin = (int) (18 * density);
-            fallbackParams.rightMargin = (int) (18 * density);
-            fallbackParams.bottomMargin = (int) (4 * density);
-            ((android.widget.FrameLayout) contentRoot).addView(fallbackBar, fallbackParams);
-            setContentView(contentRoot);
-        }
+        setContentView(LogAssistantMaterialHostKt.createLogAssistantMaterialView(this, contentRoot, 0, index -> {
+            onMaterialModeSelected(index);
+            return kotlin.Unit.INSTANCE;
+        }));
         bindViews(contentRoot);
         configureMode();
         configurePresets();
@@ -168,7 +154,7 @@ public final class MainActivity extends AppCompatActivity {
         root.findViewById(R.id.btnShare).setOnClickListener(v -> shareLatest());
     }
 
-    private void onGlassModeSelected(int index) {
+    private void onMaterialModeSelected(int index) {
         if (index == 0) setCaptureMode(CaptureMode.HISTORY);
         else if (index == 1) setCaptureMode(CaptureMode.CONTINUOUS);
         else setCaptureMode(CaptureMode.INSTANT);
@@ -299,9 +285,9 @@ public final class MainActivity extends AppCompatActivity {
     private void showAboutDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("开源与第三方声明")
-                .setMessage("日志助手采用 AGPL-3.0-or-later 开源。底栏的同源实现来自 LiquidGlassBar，它的 NOTICE 记录了 KernelSU FloatingBottomBar、Lens 和拖拽交互的来源。当前 APK 在 Android 6.0 上使用兼容 Java 绘制，在 Android 7.0 以上保持相同的拖拽和选中胶囊交互。\n\nLiquidGlassBar\nhttps://github.com/wzhdgithub/LiquidGlassBar\n\nKernelSU\nhttps://github.com/tiann/KernelSU\n\nKadb 与 Kadb mDNS\nhttps://github.com/flyfishxu/Kadb\nhttps://github.com/flyfishxu/Kadb/blob/main/docs/mdns.md\n\nShizuku RemoteInput 配对交互参考\nhttps://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/adb/AdbPairingService.kt\n\nShizuku API\nhttps://github.com/RikkaApps/Shizuku-API/blob/master/README.md")
-                .setNegativeButton("打开 LiquidGlassBar", (dialog, which) -> openUrl("https://github.com/wzhdgithub/LiquidGlassBar"))
-                .setNeutralButton("打开 KernelSU", (dialog, which) -> openUrl("https://github.com/tiann/KernelSU"))
+                .setMessage("日志助手采用 AGPL-3.0-or-later 开源。界面使用 Google Jetpack Compose Material 3 和 Android Material Components，底部导航采用 Material 3 NavigationBar。\n\nKadb 与 Kadb mDNS\nhttps://github.com/flyfishxu/Kadb\nhttps://github.com/flyfishxu/Kadb/blob/main/docs/mdns.md\n\nShizuku RemoteInput 配对交互参考\nhttps://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/adb/AdbPairingService.kt\n\nShizuku API\nhttps://github.com/RikkaApps/Shizuku-API/blob/master/README.md")
+                .setNegativeButton("打开 Kadb", (dialog, which) -> openUrl("https://github.com/flyfishxu/Kadb"))
+                .setNeutralButton("打开 Shizuku", (dialog, which) -> openUrl("https://shizuku.rikka.app/"))
                 .setPositiveButton("知道了", null)
                 .show();
     }
