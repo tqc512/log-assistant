@@ -144,7 +144,7 @@ public final class MainActivity extends AppCompatActivity {
         pastPanel = root.findViewById(R.id.pastPanel);
         futurePanel = root.findViewById(R.id.futurePanel);
         nowPanel = root.findViewById(R.id.nowPanel);
-        root.findViewById(R.id.btnAbout).setOnClickListener(v -> showAboutDialog());
+        root.findViewById(R.id.btnSettings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         captureButton.setOnClickListener(v -> toggleCapture());
         root.findViewById(R.id.btnRefreshApps).setOnClickListener(v -> loadApps());
         root.findViewById(R.id.btnChooseApps).setOnClickListener(v -> chooseApps());
@@ -280,21 +280,6 @@ public final class MainActivity extends AppCompatActivity {
                     connection.setTextColor(ContextCompat.getColor(this, R.color.brand_primary));
                 }))
                 .show();
-    }
-
-    private void showAboutDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("开源与第三方声明")
-                .setMessage("日志助手采用 AGPL-3.0-or-later 开源。界面使用 Google Jetpack Compose Material 3 和 Android Material Components，底部导航采用 Material 3 NavigationBar。\n\nKadb 与 Kadb mDNS\nhttps://github.com/flyfishxu/Kadb\nhttps://github.com/flyfishxu/Kadb/blob/main/docs/mdns.md\n\nShizuku RemoteInput 配对交互参考\nhttps://github.com/RikkaApps/Shizuku/blob/master/manager/src/main/java/moe/shizuku/manager/adb/AdbPairingService.kt\n\nShizuku API\nhttps://github.com/RikkaApps/Shizuku-API/blob/master/README.md")
-                .setNegativeButton("打开 Kadb", (dialog, which) -> openUrl("https://github.com/flyfishxu/Kadb"))
-                .setNeutralButton("打开 Shizuku", (dialog, which) -> openUrl("https://shizuku.rikka.app/"))
-                .setPositiveButton("知道了", null)
-                .show();
-    }
-
-    private void openUrl(String url) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
-        catch (Exception ignored) { Toast.makeText(this, url, Toast.LENGTH_LONG).show(); }
     }
 
     private void toggleCapture() {

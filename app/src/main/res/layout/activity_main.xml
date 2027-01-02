@@ -7,9 +7,8 @@
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="日志助手" android:textColor="@android:color/black" android:textSize="28sp" android:textStyle="bold" />
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="简单选择，清楚知道日志从哪里来" android:textColor="#5F6368" android:textSize="14sp" />
                 </LinearLayout>
-                <ImageView android:layout_width="44dp" android:layout_height="44dp" android:src="@drawable/ic_app" android:contentDescription="应用图标" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnSettings" style="@style/Widget.Material3.Button.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="设置" android:minWidth="48dp" android:minHeight="48dp" android:padding="12dp" app:icon="@drawable/ic_settings" app:iconTint="@color/brand_primary" />
             </LinearLayout>
-            <com.google.android.material.button.MaterialButton android:id="@+id/btnAbout" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_gravity="right" android:paddingLeft="4dp" android:paddingRight="4dp" android:text="关于与开源" android:textSize="11sp" />
             <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Large" app:cardElevation="0dp" app:strokeColor="@color/brand_surface_variant" app:strokeWidth="1dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp">
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="第一步：选择权限模式" android:textSize="15sp" android:textStyle="bold" />

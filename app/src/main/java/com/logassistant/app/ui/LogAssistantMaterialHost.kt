@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.History
@@ -30,14 +33,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +52,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
 import android.view.View
+import android.view.HapticFeedbackConstants
+import android.view.SoundEffectConstants
 
 private val LogAssistantColors = lightColorScheme(
     primary = Color(0xFF2457D6),
@@ -83,8 +91,8 @@ fun LogAssistantMaterialHost(
     var activeIndex by remember { mutableIntStateOf(selectedIndex.coerceIn(0, 2)) }
     val modes = remember {
         listOf(
-            MaterialMode("过去", Icons.Default.History, { MaterialShapes.Circle.toShape() }, 40.dp, 40.dp),
-            MaterialMode("未来", Icons.Default.Schedule, { MaterialShapes.Square.toShape() }, 40.dp, 40.dp),
+            MaterialMode("过去", Icons.Default.History, { MaterialShapes.Cookie6Sided.toShape() }, 44.dp, 40.dp),
+            MaterialMode("未来", Icons.Default.Schedule, { MaterialShapes.Diamond.toShape() }, 44.dp, 40.dp),
             MaterialMode("现在", Icons.Default.Bolt, { MaterialShapes.Pill.toShape() }, 64.dp, 32.dp)
         )
     }
@@ -148,6 +156,18 @@ private fun ExpressiveNavigationItem(
     onClick: () -> Unit
 ) {
     val shape = mode.indicatorShape()
+    val view = LocalView.current
+    var rotationTarget by remember { mutableFloatStateOf(0f) }
+    val iconRotation by animateFloatAsState(
+        targetValue = rotationTarget,
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        label = "modeIconRotation"
+    )
+    val indicatorScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.88f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "modeIndicatorScale"
+    )
     Column(
         modifier = Modifier
             .fillMaxHeight()
@@ -155,7 +175,14 @@ private fun ExpressiveNavigationItem(
             .selectable(
                 selected = selected,
                 role = Role.Tab,
-                onClick = onClick
+                onClick = {
+                    view.playSoundEffect(SoundEffectConstants.CLICK)
+                    if (!view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)) {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    }
+                    rotationTarget += 360f
+                    onClick()
+                }
             )
             .semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -165,6 +192,10 @@ private fun ExpressiveNavigationItem(
             modifier = Modifier
                 .size(width = mode.indicatorWidth, height = mode.indicatorHeight)
                 .clip(shape)
+                .graphicsLayer {
+                    scaleX = indicatorScale
+                    scaleY = indicatorScale
+                }
                 .then(
                     if (selected) {
                         Modifier.background(LogAssistantColors.primaryContainer)
@@ -177,7 +208,8 @@ private fun ExpressiveNavigationItem(
             Icon(
                 imageVector = mode.icon,
                 contentDescription = mode.label,
-                tint = if (selected) LogAssistantColors.onPrimaryContainer else LogAssistantColors.onSurfaceVariant
+                tint = if (selected) LogAssistantColors.onPrimaryContainer else LogAssistantColors.onSurfaceVariant,
+                modifier = Modifier.graphicsLayer { rotationZ = iconRotation }
             )
         }
         Text(
