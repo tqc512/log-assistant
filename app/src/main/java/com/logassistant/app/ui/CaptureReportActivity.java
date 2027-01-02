@@ -1,0 +1,93 @@
+package com.logassistant.app.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+
+import com.google.android.material.appbar.MaterialToolbar;
+import com.logassistant.app.R;
+import com.logassistant.app.data.CaptureHistory;
+
+import java.io.File;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Shows a safe manifest of the newest capture before raw logs are shared. */
+public final class CaptureReportActivity extends AppCompatActivity {
+    private final ExecutorService background = Executors.newSingleThreadExecutor();
+    private TextView summary;
+    private TextView files;
+    private CaptureHistory.Entry latest;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setContentView(R.layout.activity_capture_report);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        SystemBars.install(findViewById(R.id.captureReportRoot));
+        ((MaterialToolbar) findViewById(R.id.captureReportToolbar)).setNavigationOnClickListener(v -> finish());
+        summary = findViewById(R.id.txtCaptureReportSummary);
+        files = findViewById(R.id.txtCaptureReportFiles);
+        findViewById(R.id.btnShareCaptureManifest).setOnClickListener(v -> shareManifest());
+        loadLatest();
+    }
+
+    @Override protected void onDestroy() {
+        background.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void loadLatest() {
+        background.submit(() -> {
+            List<CaptureHistory.Entry> entries = CaptureHistory.list(this);
+            runOnUiThread(() -> {
+                if (isFinishing() || (android.os.Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+                if (entries.isEmpty()) {
+                    summary.setText("还没有采集记录");
+                    files.setText("完成一次采集后，这里会列出文件清单。");
+                    return;
+                }
+                latest = entries.get(0);
+                summary.setText("目录：" + latest.getDirectory().getName() +
+                        "\n状态：" + (latest.isComplete() ? "已完成" : "进行中或未完成") +
+                        " · 总大小 " + formatBytes(latest.getBytes()));
+                files.setText(manifestText(latest.getDirectory()));
+            });
+        });
+    }
+
+    private void shareManifest() {
+        if (latest == null) {
+            Toast.makeText(this, "还没有可分享的采集清单", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_SUBJECT, "日志助手采集清单 " + latest.getDirectory().getName());
+        intent.putExtra(Intent.EXTRA_TEXT, manifestText(latest.getDirectory()));
+        startActivity(Intent.createChooser(intent, "分享采集清单"));
+    }
+
+    private static String manifestText(File directory) {
+        StringBuilder result = new StringBuilder();
+        result.append("日志助手采集清单\n目录：").append(directory.getName()).append('\n');
+        File[] children = directory.listFiles();
+        if (children == null || children.length == 0) return result.append("没有可见文件").toString();
+        java.util.Arrays.sort(children, java.util.Comparator.comparing(File::getName));
+        for (File child : children) {
+            if (child.isFile()) result.append("• ").append(child.getName()).append(" · ").append(formatBytes(child.length())).append('\n');
+        }
+        return result.toString();
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
+        return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+    }
+}

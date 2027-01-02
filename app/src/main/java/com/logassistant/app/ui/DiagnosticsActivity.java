@@ -1,5 +1,6 @@
 package com.logassistant.app.ui;
 
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.widget.TextView;
@@ -39,6 +40,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         latestSummary = findViewById(R.id.txtLatestSummary);
         findViewById(R.id.btnRefreshDiagnostics).setOnClickListener(v -> refresh());
         findViewById(R.id.btnClearCompleted).setOnClickListener(v -> confirmClearCompleted());
+        findViewById(R.id.btnOpenCaptureReport).setOnClickListener(v -> startActivity(new Intent(this, CaptureReportActivity.class)));
         refresh();
     }
 

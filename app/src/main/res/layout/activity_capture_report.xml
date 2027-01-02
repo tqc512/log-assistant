@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/captureReportRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/brand_surface">
+    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/captureReportToolbar" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:background="@android:color/transparent" app:title="最新采集清单" app:titleTextColor="@android:color/black" app:navigationIcon="@drawable/ic_arrow_back" app:navigationIconTint="@android:color/black" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp" android:paddingBottom="32dp">
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Large" app:cardElevation="0dp" app:strokeColor="@color/brand_surface_variant" app:strokeWidth="1dp">
+                <TextView android:id="@+id/txtCaptureReportSummary" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="18dp" android:textColor="#45464F" android:textSize="14sp" android:lineSpacingExtra="4dp" />
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Large" app:cardElevation="0dp" app:strokeColor="@color/brand_surface_variant" app:strokeWidth="1dp">
+                <TextView android:id="@+id/txtCaptureReportFiles" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="18dp" android:textColor="#5F6368" android:textSize="13sp" android:lineSpacingExtra="4dp" android:fontFamily="monospace" />
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnShareCaptureManifest" style="@style/Widget.LogAssistant.Button.Outlined" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="12dp" android:text="只分享文件清单" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="清单不包含日志正文。分享原始日志前，请检查其中可能出现的通知内容、账号标识、网络地址和应用行为。" android:textColor="#5F6368" android:textSize="12sp" android:lineSpacingExtra="4dp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
