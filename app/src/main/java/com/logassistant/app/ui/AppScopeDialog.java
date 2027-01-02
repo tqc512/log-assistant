@@ -261,6 +261,8 @@ public final class AppScopeDialog {
             CheckBox check = new CheckBox(activity);
             check.setChecked(!allScope[0] && selected.contains(app.getPackageName()));
             check.setClickable(false);
+            check.setFocusable(false);
+            check.setFocusableInTouchMode(false);
             row.addView(check, new LinearLayout.LayoutParams(dp(density, 42), dp(density, 42)));
             LinearLayout texts = new LinearLayout(activity);
             texts.setOrientation(LinearLayout.VERTICAL);
