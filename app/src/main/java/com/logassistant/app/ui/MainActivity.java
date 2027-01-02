@@ -257,10 +257,10 @@ public final class MainActivity extends AppCompatActivity {
         switch (progress) {
             case 1: label = "持续 1 小时"; break;
             case 2: label = "持续 2 小时"; break;
-            case 3: label = "持续 6 小时"; break;
-            case 4: label = "持续 24 小时"; break;
-            case 5: label = "持续 4 小时"; break;
-            case 6: label = "持续 12 小时"; break;
+            case 3: label = "持续 4 小时"; break;
+            case 4: label = "持续 6 小时"; break;
+            case 5: label = "持续 12 小时"; break;
+            case 6: label = "持续 24 小时"; break;
             case 7: label = "自定义 · " + customFutureMinutes + " 分钟"; break;
             default: label = "持续 30 分钟"; break;
         }
@@ -389,10 +389,10 @@ public final class MainActivity extends AppCompatActivity {
         switch (futureDurationSeekBar.getProgress()) {
             case 1: return 60;
             case 2: return 120;
-            case 3: return 360;
-            case 4: return 1440;
-            case 5: return 240;
-            case 6: return 720;
+            case 3: return 240;
+            case 4: return 360;
+            case 5: return 720;
+            case 6: return 1440;
             case 7: return customFutureMinutes;
             default: return 30;
         }

@@ -13,6 +13,7 @@ public final class CaptureProfileStore {
     private static final String MODE = "mode";
     private static final String PRESET = "preset";
     private static final String FUTURE_DURATION = "future_duration";
+    private static final String FUTURE_DURATION_V2 = "future_duration_v2";
     private static final String CUSTOM_MINUTES = "custom_minutes";
     private static final String PAST_HOURS = "past_hours";
     private static final String PAST_INFINITE = "past_infinite";
@@ -29,10 +30,17 @@ public final class CaptureProfileStore {
                 if (value.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+")) packages.add(value);
             }
         }
+        int storedFutureDuration = clamp(prefs.getInt(FUTURE_DURATION, 0), 0, 5);
+        if (!prefs.getBoolean(FUTURE_DURATION_V2, false)) {
+            // 10.0.2 inserted two finer-grained positions. Keep the old
+            // meanings for existing users while moving them to the new order.
+            storedFutureDuration = migrateFutureDuration(storedFutureDuration);
+            prefs.edit().putInt(FUTURE_DURATION, storedFutureDuration).putBoolean(FUTURE_DURATION_V2, true).apply();
+        }
         return new Profile(
                 clamp(prefs.getInt(MODE, 0), 0, 2),
                 Math.max(0, prefs.getInt(PRESET, 0)),
-                clamp(prefs.getInt(FUTURE_DURATION, 0), 0, 5),
+                clamp(storedFutureDuration, 0, 7),
                 clamp(prefs.getInt(CUSTOM_MINUTES, 30), 1, 1440),
                 Math.max(1, prefs.getInt(PAST_HOURS, 1)),
                 prefs.getBoolean(PAST_INFINITE, false),
@@ -51,7 +59,8 @@ public final class CaptureProfileStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(MODE, clamp(profile.modeIndex, 0, 2))
                 .putInt(PRESET, Math.max(0, profile.presetPosition))
-                .putInt(FUTURE_DURATION, clamp(profile.futureDurationPosition, 0, 5))
+                .putInt(FUTURE_DURATION, clamp(profile.futureDurationPosition, 0, 7))
+                .putBoolean(FUTURE_DURATION_V2, true)
                 .putInt(CUSTOM_MINUTES, clamp(profile.customFutureMinutes, 1, 1440))
                 .putInt(PAST_HOURS, Math.max(1, profile.pastHours))
                 .putBoolean(PAST_INFINITE, profile.pastInfinite)
@@ -62,6 +71,15 @@ public final class CaptureProfileStore {
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    private static int migrateFutureDuration(int oldPosition) {
+        switch (oldPosition) {
+            case 3: return 4; // old 6 h -> new position 4
+            case 4: return 6; // old 24 h -> new position 6
+            case 5: return 7; // old custom -> new custom position
+            default: return oldPosition;
+        }
     }
 
     public static final class Profile {
