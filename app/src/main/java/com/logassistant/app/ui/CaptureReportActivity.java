@@ -60,7 +60,10 @@ public final class CaptureReportActivity extends AppCompatActivity {
                     return;
                 }
                 latest = entries.get(0);
+                String capturedAt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                        .format(new java.util.Date(latest.getDirectory().lastModified()));
                 summary.setText("目录：" + latest.getDirectory().getName() +
+                        "\n采集时间：" + capturedAt +
                         "\n状态：" + (latest.isComplete() ? "已完成" : "进行中或未完成") +
                         " · 总大小 " + formatBytes(latest.getBytes()));
                 files.setText(manifestText(latest.getDirectory()));
