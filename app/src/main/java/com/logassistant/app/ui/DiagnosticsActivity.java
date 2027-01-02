@@ -98,6 +98,7 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                     latestSummary.setText("最新目录：" + latest.getDirectory().getName() +
                             "\n状态：" + (latest.isComplete() ? "已完成" : "进行中或未完成") +
                             " · 大小 " + formatBytes(latest.getBytes()) +
+                            " · 文件数 " + countFiles(latest.getDirectory()) +
                             (largest == null ? "" : "\n最大文件：" + largest.getName() + " · " + formatBytes(largest.length())));
                 }
                 if (entries.isEmpty()) {
