@@ -46,6 +46,7 @@ import com.logassistant.app.service.ScheduleReceiver;
 import com.logassistant.app.service.WirelessAdbPairingService;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -474,6 +475,7 @@ public final class MainActivity extends AppCompatActivity {
                 long cutoff = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L;
                 if (oldArchives != null) for (File old : oldArchives) if (old.lastModified() < cutoff) old.delete();
                 File archive = ArchiveUtils.zip(latest, new File(shareDir, latest.getName() + ".zip"));
+                if (!archive.isFile() || archive.length() == 0L) throw new IOException("压缩包为空");
                 Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", archive);
                 runOnUiThread(() -> {
                     Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip")
