@@ -477,6 +477,7 @@ public final class MainActivity extends AppCompatActivity {
                 Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", archive);
                 runOnUiThread(() -> {
                     Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    Toast.makeText(this, "压缩完成：" + formatBytes(archive.length()), Toast.LENGTH_SHORT).show();
                     startActivity(Intent.createChooser(send, "分享日志压缩包"));
                 });
             } catch (Exception error) {
