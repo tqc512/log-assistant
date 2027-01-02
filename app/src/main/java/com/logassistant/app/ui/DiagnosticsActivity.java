@@ -73,7 +73,10 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 channelSummary.setText("无线 ADB：" + (wireless ? "已配置" : "未配置") +
                         "\nShizuku：" + (shizuku ? "已授权" : "未授权") +
                         "\nRoot：" + (root ? "已获得 su" : "未获得 su"));
+                int completeCount = 0;
+                for (CaptureHistory.Entry entry : entries) if (entry.isComplete()) completeCount++;
                 storageSummary.setText("共 " + entries.size() + " 次采集 · 占用 " + formatBytes(bytes) +
+                        "\n已完成 " + completeCount + " 次 · 未完成 " + (entries.size() - completeCount) + " 次" +
                         "\n清理操作只会删除带有 COMPLETE.txt 的完整目录。");
                 if (entries.isEmpty()) latestSummary.setText("还没有采集记录");
                 else {
