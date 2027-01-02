@@ -460,7 +460,11 @@ public final class MainActivity extends AppCompatActivity {
             Toast.makeText(this, "还没有可分享的采集目录", Toast.LENGTH_SHORT).show();
             return;
         }
-        background.submit(() -> {
+        new AlertDialog.Builder(this)
+                .setTitle("分享最新采集")
+                .setMessage("将压缩并分享最新目录\n文件数：" + countFiles(latest) + "\n大小：" + formatBytes(directoryBytes(latest)) + "\n\n日志可能包含通知内容、账号标识和网络地址，请确认接收方可信。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("继续分享", (dialog, which) -> background.submit(() -> {
             try {
                 File shareDir = new File(getCacheDir(), "shared");
                 if (!shareDir.exists()) shareDir.mkdirs();
@@ -473,7 +477,23 @@ public final class MainActivity extends AppCompatActivity {
             } catch (Exception error) {
                 runOnUiThread(() -> Toast.makeText(this, "压缩失败：" + error.getMessage(), Toast.LENGTH_LONG).show());
             }
-        });
+        })).show();
+    }
+
+    private static long directoryBytes(File directory) {
+        File[] children = directory.listFiles();
+        if (children == null) return 0L;
+        long total = 0L;
+        for (File child : children) total += child.isDirectory() ? directoryBytes(child) : child.length();
+        return total;
+    }
+
+    private static int countFiles(File directory) {
+        File[] children = directory.listFiles();
+        if (children == null) return 0;
+        int total = 0;
+        for (File child : children) total += child.isDirectory() ? countFiles(child) : 1;
+        return total;
     }
 
     private File latestCapture() {
