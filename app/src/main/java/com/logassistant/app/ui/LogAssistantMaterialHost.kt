@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -89,9 +91,8 @@ private val LogAssistantColors = lightColorScheme(
 private data class MaterialMode(
     val label: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
-    val unselectedPolygon: RoundedPolygon,
-    val selectedPolygon: RoundedPolygon,
     val shapeCycle: List<RoundedPolygon>,
+    val initialShapeIndex: Int,
     val indicatorWidth: Dp,
     val indicatorHeight: Dp
 )
@@ -112,9 +113,9 @@ fun LogAssistantMaterialHost(
             MaterialShapes.Sunny
         )
         listOf(
-            MaterialMode("过去", Icons.Default.History, MaterialShapes.Cookie6Sided, MaterialShapes.Circle, cycle, 64.dp, 56.dp),
-            MaterialMode("未来", Icons.Default.Schedule, MaterialShapes.Pentagon, MaterialShapes.Circle, cycle, 64.dp, 56.dp),
-            MaterialMode("现在", Icons.Default.Bolt, MaterialShapes.Oval, MaterialShapes.Circle, cycle, 64.dp, 56.dp)
+            MaterialMode("过去", Icons.Default.History, cycle, 1, 64.dp, 56.dp),
+            MaterialMode("未来", Icons.Default.Schedule, cycle, 2, 64.dp, 56.dp),
+            MaterialMode("现在", Icons.Default.Bolt, cycle, 3, 64.dp, 56.dp)
         )
     }
 
@@ -133,12 +134,16 @@ fun LogAssistantMaterialHost(
             containerColor = LogAssistantColors.background,
             bottomBar = {
                 NavigationBar(
-                    modifier = Modifier.height(84.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .height(96.dp),
                     containerColor = LogAssistantColors.surface,
-                    tonalElevation = 3.dp
+                    tonalElevation = 4.dp,
+                    windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(84.dp),
+                        modifier = Modifier.fillMaxWidth().height(96.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -180,9 +185,10 @@ private fun ExpressiveNavigationItem(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     var rotationTarget by remember { mutableFloatStateOf(0f) }
-    var shapeIndex by remember { mutableIntStateOf(0) }
-    var morphFrom by remember { mutableStateOf(mode.shapeCycle[0]) }
-    var morphTo by remember { mutableStateOf(mode.shapeCycle[0]) }
+    val initialShapeIndex = mode.initialShapeIndex % mode.shapeCycle.size
+    var shapeIndex by remember { mutableIntStateOf(initialShapeIndex) }
+    var morphFrom by remember { mutableStateOf(mode.shapeCycle[initialShapeIndex]) }
+    var morphTo by remember { mutableStateOf(mode.shapeCycle[initialShapeIndex]) }
     val shapeProgress = remember { Animatable(1f) }
     val iconRotation by animateFloatAsState(
         targetValue = rotationTarget,
@@ -233,18 +239,18 @@ private fun ExpressiveNavigationItem(
         Box(
             modifier = Modifier
                 .size(width = mode.indicatorWidth, height = mode.indicatorHeight)
-                .clip(shape)
                 .graphicsLayer {
                     scaleX = indicatorScale
                     scaleY = indicatorScale
                 }
                 .then(
                     if (selected) {
-                        Modifier.background(LogAssistantColors.primaryContainer)
+                        Modifier.background(LogAssistantColors.primaryContainer, shape)
                     } else {
                         Modifier
                     }
-                ),
+                )
+                .clip(shape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -276,7 +282,7 @@ private class MorphIndicatorShape(
         val bounds = path.getBounds()
         val pathWidth = bounds.width.coerceAtLeast(0.001f)
         val pathHeight = bounds.height.coerceAtLeast(0.001f)
-        val scale = minOf(size.width / pathWidth, size.height / pathHeight) * 0.82f
+        val scale = minOf(size.width / pathWidth, size.height / pathHeight) * 0.92f
         val matrix = Matrix()
         matrix.reset()
         matrix.scale(scale, scale)

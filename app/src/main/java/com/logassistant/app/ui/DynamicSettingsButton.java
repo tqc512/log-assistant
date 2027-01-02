@@ -49,8 +49,8 @@ public final class DynamicSettingsButton extends AppCompatImageButton {
         shapePaint.setStyle(Paint.Style.FILL);
         outlinePaint.setColor(getResources().getColor(R.color.brand_primary, getContext().getTheme()));
         outlinePaint.setStyle(Paint.Style.STROKE);
-        outlinePaint.setStrokeWidth(dp(1));
-        outlinePaint.setAlpha(72);
+        outlinePaint.setStrokeWidth(dp(2));
+        outlinePaint.setAlpha(140);
         animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(2600L);
         animator.setRepeatCount(ValueAnimator.INFINITE);
