@@ -11,10 +11,10 @@ import java.util.Comparator;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-final class ArchiveUtils {
+public final class ArchiveUtils {
     private ArchiveUtils() {}
 
-    static File zip(File directory, File destination) throws IOException {
+    public static File zip(File directory, File destination) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(destination)))) {
             add(directory, directory, zip);
         }
