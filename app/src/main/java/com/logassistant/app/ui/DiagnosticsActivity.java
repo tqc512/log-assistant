@@ -19,6 +19,7 @@ import com.logassistant.app.data.CaptureHistory;
 import com.logassistant.app.data.CapabilityProbe;
 import com.logassistant.app.data.CommandExecutor;
 import com.logassistant.app.data.ShellCommandExecutor;
+import com.logassistant.app.data.StorageGuard;
 import com.logassistant.app.data.RootCommandExecutor;
 import com.logassistant.app.data.ShizukuCommandExecutor;
 import com.logassistant.app.data.WirelessAdbCommandExecutor;
@@ -84,12 +85,11 @@ public final class DiagnosticsActivity extends AppCompatActivity {
                 int completeCount = 0;
                 for (CaptureHistory.Entry entry : entries) if (entry.isComplete()) completeCount++;
                 String refreshedAt = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(new java.util.Date());
-                StatFs stat = new StatFs(getFilesDir().getAbsolutePath());
-                long freeBytes = stat.getAvailableBytes();
+                long freeBytes = StorageGuard.availableBytes(this);
                 storageSummary.setText("共 " + entries.size() + " 次采集 · 占用 " + formatBytes(bytes) +
                         "\n已完成 " + completeCount + " 次 · 未完成 " + (entries.size() - completeCount) + " 次" +
                         "\n应用可用空间：" + formatBytes(freeBytes) +
-                        (freeBytes < 100L * 1024L * 1024L ? "\n建议：先清理已完成采集" : "") +
+                        (freeBytes < StorageGuard.MIN_FREE_BYTES ? "\n建议：先清理已完成采集" : "") +
                         "\n本次扫描：" + refreshedAt +
                         "\n清理操作只会删除带有 COMPLETE.txt 的完整目录。");
                 if (entries.isEmpty()) latestSummary.setText("还没有采集记录");

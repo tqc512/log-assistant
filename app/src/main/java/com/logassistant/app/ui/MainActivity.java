@@ -37,6 +37,7 @@ import com.logassistant.app.data.RootCommandExecutor;
 import com.logassistant.app.data.ShizukuCommandExecutor;
 import com.logassistant.app.data.WirelessAdbCommandExecutor;
 import com.logassistant.app.data.ThemePreference;
+import com.logassistant.app.data.StorageGuard;
 import com.logassistant.app.domain.AppInfo;
 import com.logassistant.app.domain.CaptureOptions;
 import com.logassistant.app.domain.CaptureOptions.CaptureMode;
@@ -323,9 +324,8 @@ public final class MainActivity extends AppCompatActivity {
             startService(new Intent(this, LogCaptureService.class).setAction(LogCaptureService.ACTION_STOP));
             return;
         }
-        android.os.StatFs stat = new android.os.StatFs(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS).getAbsolutePath());
-        long freeBytes = stat.getAvailableBytes();
-        if (freeBytes < 100L * 1024L * 1024L) {
+        long freeBytes = StorageGuard.availableBytes(this);
+        if (freeBytes < StorageGuard.MIN_FREE_BYTES) {
             new AlertDialog.Builder(this)
                     .setTitle("存储空间不足")
                     .setMessage("当前应用可用空间约 " + formatBytes(freeBytes) + "，持续采集可能很快中断。建议先清理旧采集，再开始。")
@@ -420,8 +420,7 @@ public final class MainActivity extends AppCompatActivity {
                 }
                 CaptureHistory.Entry latest = entries.get(0);
                 String state = latest.isComplete() ? "已完成" : "进行中或未完成";
-                android.os.StatFs stat = new android.os.StatFs(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS).getAbsolutePath());
-                recentSummary.setText("共 " + entries.size() + " 次 · 最新 " + latest.getDirectory().getName() + " · " + state + " · " + formatBytes(latest.getBytes()) + "\n可用空间：" + formatBytes(stat.getAvailableBytes()));
+                recentSummary.setText("共 " + entries.size() + " 次 · 最新 " + latest.getDirectory().getName() + " · " + state + " · " + formatBytes(latest.getBytes()) + "\n可用空间：" + formatBytes(StorageGuard.availableBytes(this)));
             });
         });
     }
