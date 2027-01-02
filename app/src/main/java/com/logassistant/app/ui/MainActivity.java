@@ -420,7 +420,8 @@ public final class MainActivity extends AppCompatActivity {
                 }
                 CaptureHistory.Entry latest = entries.get(0);
                 String state = latest.isComplete() ? "已完成" : "进行中或未完成";
-                recentSummary.setText("共 " + entries.size() + " 次 · 最新 " + latest.getDirectory().getName() + " · " + state + " · " + formatBytes(latest.getBytes()));
+                android.os.StatFs stat = new android.os.StatFs(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS).getAbsolutePath());
+                recentSummary.setText("共 " + entries.size() + " 次 · 最新 " + latest.getDirectory().getName() + " · " + state + " · " + formatBytes(latest.getBytes()) + "\n可用空间：" + formatBytes(stat.getAvailableBytes()));
             });
         });
     }
