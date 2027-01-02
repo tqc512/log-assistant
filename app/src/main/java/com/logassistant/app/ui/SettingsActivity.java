@@ -28,6 +28,12 @@ public final class SettingsActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         SystemBars.install(findViewById(R.id.settingsRoot));
 
+        android.widget.TextView version = findViewById(R.id.txtVersion);
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            version.setText("版本 " + info.versionName + "\n开源协议：AGPL-3.0-or-later");
+        } catch (Exception ignored) { }
+
         MaterialToolbar toolbar = findViewById(R.id.settingsToolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
         findViewById(R.id.btnProjectRepository).setOnClickListener(v -> openUrl(PROJECT_URL));
