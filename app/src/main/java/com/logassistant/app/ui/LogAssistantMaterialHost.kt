@@ -132,6 +132,7 @@ fun LogAssistantMaterialHost(
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = LogAssistantColors.background,
+            contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
             bottomBar = {
                 NavigationBar(
                     modifier = Modifier

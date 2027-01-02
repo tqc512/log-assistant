@@ -29,7 +29,6 @@ import androidx.core.view.WindowCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.logassistant.app.R;
 import com.logassistant.app.data.AppRepository;
 import com.logassistant.app.data.RootCommandExecutor;
@@ -69,7 +68,6 @@ public final class MainActivity extends AppCompatActivity {
     private Spinner futureDurationSpinner;
     private CompactRangeSlider pastRangeSeekBar;
     private TextView pastRangeLabel;
-    private SwitchMaterial continuous;
     private MaterialButton captureButton;
     private TextView connection;
     private TextView status;
@@ -134,7 +132,6 @@ public final class MainActivity extends AppCompatActivity {
         pastRangeSeekBar = root.findViewById(R.id.pastRangeSeekBar);
         pastRangeLabel = root.findViewById(R.id.pastRangeLabel);
         futureDurationSpinner = root.findViewById(R.id.futureDurationSpinner);
-        continuous = root.findViewById(R.id.switchContinuous);
         captureButton = root.findViewById(R.id.btnCapture);
         connection = root.findViewById(R.id.txtConnection);
         status = root.findViewById(R.id.txtStatus);
@@ -233,10 +230,14 @@ public final class MainActivity extends AppCompatActivity {
 
     private void setCaptureMode(CaptureMode mode) {
         uiMode = mode;
+        if (pastPanel.getParent() instanceof android.view.ViewGroup) {
+            android.transition.AutoTransition transition = new android.transition.AutoTransition();
+            transition.setDuration(220L);
+            android.transition.TransitionManager.beginDelayedTransition((android.view.ViewGroup) pastPanel.getParent(), transition);
+        }
         pastPanel.setVisibility(mode == CaptureMode.HISTORY ? View.VISIBLE : View.GONE);
         futurePanel.setVisibility(mode == CaptureMode.CONTINUOUS ? View.VISIBLE : View.GONE);
         nowPanel.setVisibility(mode == CaptureMode.INSTANT ? View.VISIBLE : View.GONE);
-        continuous.setChecked(mode == CaptureMode.CONTINUOUS);
         captureModeSpinner.setSelection(mode == CaptureMode.HISTORY ? 0 : mode == CaptureMode.CONTINUOUS ? 1 : 2);
     }
 
@@ -245,11 +246,10 @@ public final class MainActivity extends AppCompatActivity {
         background.submit(() -> {
             List<AppInfo> loaded = AppRepository.list(this);
             runOnUiThread(() -> {
+                if (isFinishing() || (android.os.Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
                 apps.clear();
                 apps.addAll(loaded);
-                selectedPackages.clear();
-                appScopeButton.setText("全部应用（系统日志）");
-                selectedAppsText.setText("当前按全部应用采集");
+                updateScopeSummary();
                 status.setText("已读取 " + apps.size() + " 个应用。请选择目标后开始采集。");
             });
         });
@@ -260,8 +260,10 @@ public final class MainActivity extends AppCompatActivity {
         background.submit(() -> {
             boolean granted = new RootCommandExecutor().hasRoot();
             runOnUiThread(() -> {
-                connection.setText(granted ? "● Root 已授权" : "● 未获得 Root，点击后会再次请求");
-                connection.setTextColor(ContextCompat.getColor(this, granted ? R.color.brand_secondary : R.color.brand_error));
+                if (!rootMode || isFinishing() || (android.os.Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+                if (!granted) rootMode = false;
+                connection.setText(granted ? "● Root 已授权" : "● 未获得 Root，已切回 ADB 模式");
+                connection.setTextColor(ContextCompat.getColor(this, granted ? R.color.brand_secondary : R.color.brand_primary));
                 if (!granted) new AlertDialog.Builder(this).setTitle("Root 模式不可用").setMessage("设备没有授予 su 权限。你仍然可以切回 ADB 模式，或者在 Magisk/超级用户管理器中允许日志助手后重试。\n\nRoot 模式会尝试读取 dmesg、pstore 和 /proc/last_kmsg，部分 ROM 仍可能拒绝访问。").setPositiveButton("知道了", null).show();
             });
         });
@@ -333,14 +335,19 @@ public final class MainActivity extends AppCompatActivity {
         AppScopeDialog.show(this, apps, selectedPackages, packages -> {
             selectedPackages.clear();
             selectedPackages.addAll(packages);
-            if (selectedPackages.isEmpty()) {
-                appScopeButton.setText("全部应用（系统日志）");
-                selectedAppsText.setText("当前按全部应用采集");
-            } else {
-                appScopeButton.setText("已选 " + selectedPackages.size() + " 个应用");
-                selectedAppsText.setText("已选择 " + selectedPackages.size() + " 个应用，将分别采集进程日志");
-            }
+            updateScopeSummary();
         });
+    }
+
+    private void updateScopeSummary() {
+        if (appScopeButton == null || selectedAppsText == null) return;
+        if (selectedPackages.isEmpty()) {
+            appScopeButton.setText("全部应用（系统日志）");
+            selectedAppsText.setText("当前按全部应用采集");
+        } else {
+            appScopeButton.setText("已选 " + selectedPackages.size() + " 个应用");
+            selectedAppsText.setText("已选择 " + selectedPackages.size() + " 个应用，将分别采集进程日志");
+        }
     }
 
     private void scheduleCapture() {

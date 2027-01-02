@@ -23,6 +23,9 @@ import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
 import com.logassistant.app.domain.AppInfo;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -31,7 +34,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Searchable, filterable glass-style app scope picker. */
+/** Searchable, filterable Material 3 app scope picker. */
 public final class AppScopeDialog {
     public interface Callback { void onApplied(List<String> packageNames); }
 
@@ -49,12 +52,18 @@ public final class AppScopeDialog {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(density, 18), dp(density, 16), dp(density, 18), dp(density, 10));
-        GradientDrawable glass = new GradientDrawable();
-        glass.setColor(Color.argb(242, 247, 249, 255));
-        glass.setCornerRadius(dp(density, 28));
-        glass.setStroke(dp(density, 1), Color.argb(180, 255, 255, 255));
-        root.setBackground(glass);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(Color.rgb(247, 249, 255));
+        surface.setCornerRadius(dp(density, 28));
+        surface.setStroke(dp(density, 1), Color.rgb(226, 230, 240));
+        root.setBackground(surface);
         root.setElevation(dp(density, 20));
+        final int baseBottomPadding = root.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), baseBottomPadding + bars.bottom);
+            return insets;
+        });
 
         TextView title = text(activity, "选择采集范围", 22, true, density);
         root.addView(title, wrap());
@@ -190,6 +199,7 @@ public final class AppScopeDialog {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, (int) (activity.getResources().getDisplayMetrics().heightPixels * .86f));
             window.setGravity(Gravity.BOTTOM);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            ViewCompat.requestApplyInsets(root);
         }
     }
 
@@ -255,7 +265,7 @@ public final class AppScopeDialog {
             LinearLayout texts = new LinearLayout(activity);
             texts.setOrientation(LinearLayout.VERTICAL);
             TextView label = text(activity, app.getLabel(), 14, false, density);
-            TextView pkg = text(activity, (app.isSystem() ? "系统应用 · " : "用户应用 · ") + app.getPackageName(), 11, false, density);
+            TextView pkg = text(activity, (app.isSystem() ? "系统应用 · " : "用户应用 · ") + app.getPackageName(), 12, false, density);
             pkg.setTextColor(Color.rgb(98, 106, 124));
             texts.addView(label, wrap());
             texts.addView(pkg, wrap());
@@ -267,7 +277,7 @@ public final class AppScopeDialog {
     private static MaterialButton filterButton(Activity activity, String label, float density) {
         MaterialButton button = new MaterialButton(activity);
         button.setText(label);
-        button.setTextSize(11);
+        button.setTextSize(12);
         button.setMinHeight(0);
         button.setPadding(0, 0, 0, 0);
         return button;

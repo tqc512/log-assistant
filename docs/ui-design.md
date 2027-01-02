@@ -2,7 +2,7 @@
 
 日志助手的主界面采用 Google Material 3 Expressive。底部使用 Jetpack Compose Material 3 `NavigationBar` 容器，三个导航项分别对应“过去 / 未来 / 现在”，底栏只显示大图标并保留无障碍描述。三个图标共用 Circle、Cookie 六边形、Pentagon 五边形和 Sunny 多边形循环，每次点击都会旋转一周并通过 Morph 变形，选中形状会保持当前多边形。导航栏先保证 96dp 内容高度，再显式添加 `navigationBarsPadding`，同时关闭默认重复 inset，避免手势导航区域压缩或遮挡底栏。底栏容器使用独立的淡蓝色层级，选中形状和设置按钮背景使用更高对比度的 primary container。右上角设置按钮使用同一组动态多边形语言并放大图标，点击时保持当前动画相位，不会瞬间跳回圆形。点击时使用系统点击音效、触感反馈和形状动画，图标、颜色来自统一的 `lightColorScheme`。
 
-页面主体继续由现有的 `SpringScrollView` 承载。Compose `Scaffold` 负责 Material 3 底部导航和系统导航栏安全区，AndroidView 承载既有采集表单。这样可以保留已经验证过的日志采集业务，同时逐步把表单组件迁移到 Material 3 视觉规范。
+页面主体继续由现有的 `SpringScrollView` 承载。Android 根布局统一消费状态栏和刘海内边距，Compose `Scaffold` 不再重复添加顶部系统内边距。模式卡片切换使用 220ms 的布局过渡，应用范围弹窗采用不透明的 Material 3 surface 层级并消费底部手势区。这样可以保留已经验证过的日志采集业务，同时逐步把表单组件迁移到 Material 3 视觉规范。
 
 ## 组件规范
 
